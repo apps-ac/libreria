@@ -1,10 +1,17 @@
 'use strict';
-const VERSIONE='2.3.0',KEY='la-mia-libreria-v1';
+const VERSIONE='2.4.0',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),SC=document.querySelector('main'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const M='Manga',Q='Da controllare',GRUPPI={'Narrativa':['Narrativa','Classici','Romanzo storico','Romance','Avventura','Umorismo','Racconti'],'Fantastico e tensione':['Fantasy','Fantascienza','Distopia','Horror','Gialli','Thriller'],'Fumetti':[M,'Fumetti','Graphic novel'],'Per età':['Bambini','Ragazzi','Young adult'],'Saggi':['Saggistica','Storia','Biografie','Filosofia','Psicologia','Scienza','Società e politica','Economia'],'Arte e tempo libero':['Viaggi','Sport','Arte','Musica','Cinema','Cucina','Poesia','Teatro']},GEN=Object.values(GRUPPI).flat();
+const M='Manga',Q='Da controllare',GRUPPI={'Narrativa':['Narrativa','Classici','Romanzo storico','Romance','Avventura','Umorismo','Racconti'],'Fantastico e tensione':['Fantasy','Fantascienza','Distopia','Horror','Gialli','Thriller'],'Fumetti':[M,'Fumetti','Graphic novel'],'Per età':['Bambini','Ragazzi','Young adult'],'Saggi':['Saggistica','Storia','Biografie','Filosofia','Psicologia','Scienza','Società e politica','Economia'],'Arte e tempo libero':['Viaggi','Sport','Arte','Musica','Cinema','Cucina','Poesia','Teatro'],'Letterature':'italiana giapponese coreana cinese americana inglese irlandese francese tedesca spagnola portoghese russa nordica est-europea latinoamericana canadese australiana indiana araba africana greca+e+latina'.split(' ').map(x=>'Letteratura '+x.replace(/\+/g,' '))},GEN=Object.values(GRUPPI).flat();
 // generi uniti delle versioni vecchie: restano finché non si sceglie quello nuovo
 const VEC={'Saggi, viaggi e sport':'Saggistica','Gialli e thriller':'Gialli','Poesia e teatro':'Poesia','Arte e cucina':'Arte'};
 const gen=b=>[b.g,...(b.gg||[])],gpos=g=>g===Q?98:GEN.includes(g)?GEN.indexOf(g):GEN.indexOf(VEC[g])+.5;
+const isL=g=>g.startsWith('Letteratura '),haL=b=>gen(b).some(isL);
+// la letteratura vale per romanzi, racconti, poesia e teatro: non per manga, fumetti e saggi
+const NOL=new Set([...GRUPPI.Fumetti,...GRUPPI.Saggi,'Viaggi','Sport','Arte','Musica','Cinema','Cucina','Saggi, viaggi e sport','Arte e cucina',Q]),narr=b=>!NOL.has(b.g);
+const conL=x=>[...x.filter(g=>!isL(g)).slice(0,4),...x.filter(isL).slice(0,1)];
+const AUT={americana:'Erin Morgenstern;V. E. Schwab;Tara M. Stringfellow;Gabrielle Zevin;John Grisham;Matt Dinniman;Mary Ann Shaffer, Annie Barrows;Lily King;Christopher Buehlman;Ursula K. Le Guin;Celeste Ng;B. K. Borison;Stephen King',inglese:'Arthur Ransome;Arnold Bennett;David Nicholls;Zadie Smith;Holly Bourne',francese:'Jules Verne',tedesca:'Patrick Süskind',irlandese:'John Patrick McHugh',giapponese:'Sayaka Murata;Kazuki Sakuraba','greca e latina':'Cicerone'};
+// letteratura da un autore noto, o da un altro suo libro già in libreria
+let autL=null;function letAut(b){if(!narr(b)||haL(b)||!b.a)return b;autL??=new Map(Object.entries(AUT).flatMap(([l,v])=>v.split(';').map(n=>[norm(n),'Letteratura '+l])));const k=norm(b.a),l=autL.get(k)||Object.values(st.libri).filter(o=>o!==b&&norm(o.a)===k).flatMap(gen).find(isL);return l?setG(b,[...gen(b),l]):b}
 function setG(b,x){x=[...new Set(x)];b.g=x[0]||Q;if(x.length>1)b.gg=x.slice(1);else delete b.gg;return b}
 /* immagini: dorsi ritagliati (d:id) e copertine fotografate (c:id), in un archivio a parte sul telefono */
 const IMG={};let dbp=null;
@@ -44,7 +51,7 @@ const cmp=(a,b)=>{a=B(a);b=B(b);return nat(a.s,b.s)||nat(a.a,b.a)||(a.o??99)-(b.
 function where(i){for(const m of st.mobili)for(let k=0;k<m.rip.length;k++){const n=m.rip[k].indexOf(i);if(n>=0)return{m,k,n}}}
 /* ---------- forma dei mobili ---------- */
 // m.rip è una lista piatta: colonna 1 dall'alto in basso, poi colonna 2... m.col = ripiani per colonna, m.lar = larghezze, m.vuoti = caselle segnate vuote
-function sistema(){if(!st.tb){for(const b of Object.values(st.libri))if(b.t.includes('_'))b.t=b.t.replace(/\s*_+\s*/g,': ').replace(/^: |: $/g,'').trim()||b.t;st.tb=1}
+function sistema(){if(!st.lt){for(const b of Object.values(st.libri))letAut(b);st.lt=1}if(!st.tb){for(const b of Object.values(st.libri))if(b.t.includes('_'))b.t=b.t.replace(/\s*_+\s*/g,': ').replace(/^: |: $/g,'').trim()||b.t;st.tb=1}
  for(const m of st.mobili){m.stanza??='';if(!Array.isArray(m.col)||!m.col.length)m.col=[m.rip.length||1];let s=m.col.reduce((a,b)=>a+b,0);while(m.rip.length<s)m.rip.push([]);if(m.rip.length>s)m.col[m.col.length-1]+=m.rip.length-s;
  m.lar=m.col.map((_,c)=>+m.lar?.[c]||1);m.vuoti=m.rip.map((r,k)=>!r.length&&!!m.vuoti?.[k])}
  if(st.old&&!Array.isArray(st.old))st.old=st.old.rip?[{id:st.old.id,rip:st.old.rip}]:null}
@@ -162,7 +169,7 @@ $('vst').onclick=$('vdl').onclick=e=>{const v=e.target.closest('[data-st]')?.dat
  if(v==='L'||v==='I')b.st=v;else if(v==='D'){if(b.st==='D')delete b.st;else b.st='D'}else if(iniz(b)){const pv=b.v,ps=b.st;delete b.st;delete b.v;if(pv!=null)toast('Voto tolto. Tocca qui per rimetterlo',()=>{const o=B(id);if(o){o.v=pv;o.st=ps;save();if($('dv').open)stato();ridisegna()}})}
  save();stato();ridisegna()};
 $('vs').onclick=()=>{const v=B(vd).st,x=serie(vd).filter(i=>v==='L'||!haV(B(i)));x.forEach(i=>B(i).st=v);save();stato();ridisegna();toast(`${x.length} volumi segnati: ${STATI[v]}`)};
-$('vsp').onclick=()=>apriSposta(vd);$('vc').onclick=()=>apriCop(B(vd),vd);$('vge').onclick=()=>{const b=B(vd);apriGen(gen(b).filter(g=>g!==Q),x=>{setG(b,x);if(x.length)b.gk=1;save();dettagli(vd);ridisegna()})};
+$('vsp').onclick=()=>apriSposta(vd);$('vc').onclick=()=>apriCop(B(vd),vd);$('vge').onclick=()=>{const b=B(vd);apriGen(gen(b).filter(g=>g!==Q),x=>{setG(b,x);if(x.length)b.gk=b.gl=1;save();dettagli(vd);ridisegna()})};
 $('vx').onclick=()=>$('dv').close();$('vm').onclick=()=>{$('dv').close();nuovo=null;ed=vd;scheda(B(ed),where(ed))};
 $('dr').onchange=()=>slots();$('dq').onclick=()=>$('d').close();
 let toccato=false;$('dx').onchange=()=>toccato=true;$('dr').addEventListener('change',()=>toccato=true);
@@ -173,7 +180,7 @@ $('da').onchange=$('dt').onchange=ripropone;
 const chiaro=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>150};
 $('df').onsubmit=e=>{e.preventDefault();const o=nuovo||B(ed),a=$('da').value.trim(),c={t:$('dt').value.trim()||o.t,a,l:$('dl').value,s:a===o.a?o.s:cog(a)},bg=$('dc').value,[mi,k]=$('dr').value.split('|'),R=()=>st.mobili.find(x=>x.id===mi).rip[+k];
  if(nuovo||bg!==$('dc').dataset.v){c.bg=bg;c.fg=chiaro(bg)?'#17181a':'#ffffff'}
- setG(c,dgs);if(!nuovo){delete o.gg;if(dgs.length)o.gk=1}
+ setG(c,dgs);if(!nuovo){delete o.gg;if(dgs.length)o.gk=o.gl=1}
  if(nuovo){const dn=dorN;dorN=null;setTimeout(()=>{if(dn){imgPut('d:'+ed,dn);refresh()}if(navigator.onLine)apriCop(B(ed),ed)},0);ed='n'+Date.now().toString(36);st.libri[ed]={...o,...c};R().splice(+$('dx').value,0,ed);st.old=null;const w=where(ed);$('esito').innerHTML=`<div class="note"><b>Aggiunto: ${esc(c.t)}</b>${esc(posto(w))}, ${w.n+1}° da sinistra, ${esc(near(ed))}</div>`;$('isbn').value='';toast('Libro aggiunto');if(qui){const w2=where(ed);qui={m:w2.m,k:w2.k};nuovo=null;save();$('d').close();return finito(ed)}}
  else{Object.assign(o,c);const w=where(ed),j=+$('dx').value;if(w.m.id!==mi||w.k!==+k||w.n!==j){w.m.rip[w.k].splice(w.n,1);R().splice(j,0,ed);st.old=null}clear();toast('Salvato')}
  nuovo=null;save();$('d').close();refresh()};
@@ -221,7 +228,7 @@ const quasi=(b,x)=>(!b.s||!x.s)&&!!serrato(b.t)&&serrato(b.t)===serrato(x.t),inc
 let pb=null; // pb: punto dell'elenco letto dalla foto dove va il prossimo libro
 function apri(x){const o={t:'',a:'',s:'',g:Q,l:'Italiano',bg:COL[Math.floor(Math.random()*COL.length)],fg:'#ffffff',w:60,h:88,...x};
  const fr=o.a&&all().find(i=>norm(B(i).a)===norm(o.a)&&B(i).g!==Q);if(fr){const f=B(fr);if(o.g===Q||f.g===M){delete o.gg;setG(o,gen(f))}o.s=f.s;o.a=f.a;if(/ \d+$/.test(f.t)){o.w=f.w;o.h=f.h;o.bg=f.bg}}
- const av=o.avviso;delete o.avviso;dorN=o.dor||null;delete o.dor;if(pb){const p=pb;pb=null;if(view!=='R')go('R');return apriBz(null,o,p,av)}nuovo=o;ed=null;scheda(o,qui?{m:qui.m,k:qui.k,n:qui.m.rip[qui.k].length}:propose(o));$('dp').textContent=(av?av+' ':'')+(qui?'Entra in fondo al ripiano scelto, poi lo trascini.':av?'Posizione già proposta.':$('dp').textContent)}
+ letAut(o);const av=o.avviso;delete o.avviso;dorN=o.dor||null;delete o.dor;if(pb){const p=pb;pb=null;if(view!=='R')go('R');return apriBz(null,o,p,av)}nuovo=o;ed=null;scheda(o,qui?{m:qui.m,k:qui.k,n:qui.m.rip[qui.k].length}:propose(o));$('dp').textContent=(av?av+' ':'')+(qui?'Entra in fondo al ripiano scelto, poi lo trascini.':av?'Posizione già proposta.':$('dp').textContent)}
 $('fi').onsubmit=e=>{e.preventDefault();const n=isbn13($('isbn').value);$('isbn').blur();n?cerca(n):toast('ISBN non valido: controlla le cifre')};
 $('aca').onclick=()=>go('C');
 $('mano').onclick=()=>apri({});
@@ -268,7 +275,7 @@ ripiano: numero del ripiano nella foto${piu?', 1 è il più in alto':', sempre 1
 titolo: come sul dorso, senza tradurlo, ma mai tutto in maiuscolo. In italiano maiuscola solo alla prima parola e ai nomi propri (Il nome della rosa), in inglese anche alle parole importanti (Into the Blue), le serie come nell’edizione (One Piece 113); nelle serie aggiungi in fondo il numero del volume in cifre, es. One Piece 113
 autore: nome e cognome in alfabeto latino; se sul dorso manca, scrivilo solo se sei certo, altrimenti lascia vuoto
 cognome: solo il cognome dell’autore
-generi: da 1 a 4 numeri separati da virgola, il primo è il principale, tra ${GEN.map((x,i)=>(i+1)+' '+x).join(', ')}
+generi: da 1 a 4 numeri separati da virgola, il primo è il principale; per romanzi, racconti, poesia e teatro aggiungi in fondo la letteratura secondo il paese dell’autore, se lo sai con certezza; mai per manga, fumetti e saggi. Scegli tra ${GEN.map((x,i)=>(i+1)+' '+x).join(', ')}
 lingua: I italiano, E inglese, G giapponese, A altra
 colore: colore del dorso, es. #b3262d
 larghezza: larghezza del dorso in millesimi della larghezza della foto
@@ -297,8 +304,8 @@ async function visione(d,testo,{prec=false,su=()=>{},cambio=()=>{}}={}){const bo
  finally{blocco?.release?.().catch(()=>{})}}
 async function riduci(f,lato=2200){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,lato/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(u)}}
 function pulisci(txt){const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,d)=>Number.isFinite(+v)&&+v>0?Math.min(b,Math.max(a,+v)):d,out=[];
- const vg=GEN.filter(x=>x!==Q);for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<9||!/^\d+$/.test(c[0]))continue;let ed='',box=null;if(c.length>=11&&(/^[\[\]\d\s,.]*$/.test(c.at(-1))&&/^[01]$/.test(c.at(-3)))){const v=(c.pop().match(/\d+(\.\d+)?/g)||[]).map(Number);ed=c.pop().slice(0,60);if(v.length===4&&v.every(x=>x<=1000)&&v[2]-v[0]>8&&v[3]-v[1]>3)box=v}const vs=String(c.at(-5)).split(',').map(x=>vg[x.trim()-1]).filter(Boolean).slice(0,4);const n=c.length,[,lg,bg0,w,ok]=c.slice(n-5),t0=c.slice(1,n-7).join(' ').replace(/\s*_+\s*/g,': ').slice(0,200),t=ok!=='0'?stile(t0,lg==='E'):t0;if(!t)continue;const bg=hex(bg0,COL[out.length%COL.length]),a=c[n-7].slice(0,120),certo=ok!=='0';
-  out.push({r:Math.round(num(c[0],1,12,1)),t,a,s:c[n-6]||cog(a),...setG({},certo?vs:[]),...(ed?{ed}:{}),...(box?{box}:{}),l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[lg]||'?',bg,fg:chiaro(bg)?'#17181a':'#ffffff',w:Math.round(num(w,14,140,box?Math.min(140,Math.max(14,box[3]-box[1])):35)*1.512),h:80+[...t].reduce((a,x)=>a+x.charCodeAt(0),0)%13,ok:certo})}
+ const vg=GEN.filter(x=>x!==Q);for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<9||!/^\d+$/.test(c[0]))continue;let ed='',box=null;if(c.length>=11&&(/^[\[\]\d\s,.]*$/.test(c.at(-1))&&/^[01]$/.test(c.at(-3)))){const v=(c.pop().match(/\d+(\.\d+)?/g)||[]).map(Number);ed=c.pop().slice(0,60);if(v.length===4&&v.every(x=>x<=1000)&&v[2]-v[0]>8&&v[3]-v[1]>3)box=v}const vs=String(c.at(-5)).split(',').map(x=>vg[x.trim()-1]).filter(Boolean);const n=c.length,[,lg,bg0,w,ok]=c.slice(n-5),t0=c.slice(1,n-7).join(' ').replace(/\s*_+\s*/g,': ').slice(0,200),t=ok!=='0'?stile(t0,lg==='E'):t0;if(!t)continue;const bg=hex(bg0,COL[out.length%COL.length]),a=c[n-7].slice(0,120),certo=ok!=='0';
+  out.push({r:Math.round(num(c[0],1,12,1)),t,a,s:c[n-6]||cog(a),...setG({},certo?conL(vs):[]),...(ed?{ed}:{}),...(box?{box}:{}),l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[lg]||'?',bg,fg:chiaro(bg)?'#17181a':'#ffffff',w:Math.round(num(w,14,140,box?Math.min(140,Math.max(14,box[3]-box[1])):35)*1.512),h:80+[...t].reduce((a,x)=>a+x.charCodeAt(0),0)%13,ok:certo})}
  if(out.length)return out;
  for(const m of txt.match(/\{[^{}]*\}/g)||[]){let o;try{o=JSON.parse(m)}catch{continue}const t=String(o.t??'').trim().slice(0,200);if(!t)continue;const a=String(o.a??'').trim().slice(0,120),ok=o.ok!==false,bg=hex(o.bg,COL[out.length%COL.length]);
   out.push({r:Math.round(num(o.r,1,12,1)),t,a,s:String(o.s??'').trim()||cog(a),g:ok&&(GEN.includes(o.g)||VEC[o.g])?o.g:Q,l:['Italiano','Inglese','Giapponese','Altra'].includes(o.l)?o.l:'?',bg,fg:hex(o.fg,chiaro(bg)?'#17181a':'#ffffff'),w:Math.round(num(o.w,14,140,35)*1.512),h:Math.round(num(o.h,60,100,86)),ok})}
@@ -326,7 +333,7 @@ $('f1').onchange=$('f2').onchange=async e=>{const f=e.target.files[0];e.target.v
  try{const d=await riduci(f,piu?2800:2200).catch(()=>{throw Error('Foto non apribile. Prova con un’altra.')});foto=d;const{txt,fine}=await visione(d,consegna(piu,nr),{prec:$('fv').value==='p',su:t=>{const n=(t.match(/\n/g)||[]).length,ul=t.split('\n').at(-2)?.split('|')[1];avanza=n?`${n===1?'1 libro letto':n+' libri letti'}${ul?': '+ul:''}. `:''},cambio:n=>avanza=`Il primo tentativo non va, provo il modello ${n}. `}),letti=pulisci(txt);if(!piu)letti.forEach(b=>b.r=1);const x=letti.filter(b=>b.r<=nr);
   if(!x.length)throw Error('Nessun libro riconosciuto. Avvicinati a un solo ripiano, con più luce.');
   if(!st.mobili.some(o=>o.id===m&&o.rip.length>+k))throw Error('Il mobile scelto non c’è più.');
-  const tronca=fine!=='STOP';await ritagliaTutti(d,x);boz={m,k:+k,x,n:nr,fuori:letti.length-x.length,sost:sost&&!tronca,volevaSost:sost,sec:Math.round((Date.now()-t0)/1000),tronca};abbina();prima=null;E.innerHTML='';rivedi();if(view!=='R')toast(`Foto letta: ${x.length===1?'1 libro':x.length+' libri'} da controllare. Tocca per vedere`,()=>go('R'))
+  const tronca=fine!=='STOP';await ritagliaTutti(d,x);x.forEach(letAut);boz={m,k:+k,x,n:nr,fuori:letti.length-x.length,sost:sost&&!tronca,volevaSost:sost,sec:Math.round((Date.now()-t0)/1000),tronca};abbina();prima=null;E.innerHTML='';rivedi();if(view!=='R')toast(`Foto letta: ${x.length===1?'1 libro':x.length+' libri'} da controllare. Tocca per vedere`,()=>go('R'))
  }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`;if(view!=='R')toast('Foto non letta. Tocca per vedere',()=>go('R'))}finally{legge=false;pallino();clearInterval(ti);$('scatta').disabled=$('scegli').disabled=false}};
 /* chiave */
 $('kcp').onclick=async()=>{try{await navigator.clipboard.writeText($('kin0').value);toast('Copiato: incollalo nella barra di Safari')}catch{$('kin0').focus();$('kin0').setSelectionRange(0,99);toast('Tieni premuto sull’indirizzo e scegli Copia')}};
@@ -522,7 +529,10 @@ $('avv').onclick=e=>{const a=e.target.dataset.av;if(a==='r')go('R');if(a==='u'){
 $('svtutto').onclick=()=>apriSvuota({});
 
 // scorre solo <main>: la barra in basso non è più "fissa", che su iPhone si stacca dopo la tastiera
-{const rimetti=()=>setTimeout(()=>{if(!document.activeElement?.matches('input:not([type=checkbox]),textarea')&&(scrollX||scrollY))window.scrollTo(0,0)},80);addEventListener('focusout',rimetti);visualViewport?.addEventListener('resize',rimetti)}
+// dopo la tastiera rimette a posto anche la finestra aperta, così disegno e punti toccabili coincidono
+{let tr;const rimetti=()=>{clearTimeout(tr);tr=setTimeout(()=>{if(document.activeElement?.matches('input:not([type=checkbox]):not([type=color]),textarea'))return;window.scrollTo(0,0);const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){const y=d.scrollTop;d.style.display='none';void d.offsetHeight;d.style.display='';d.scrollTop=y}},120)};let alt=visualViewport?.height||0;addEventListener('focusout',e=>e.target.matches?.('input:not([type=checkbox]),textarea')&&rimetti());visualViewport?.addEventListener('resize',()=>{const h=visualViewport.height;if(h>alt+60)rimetti();alt=h})}
+// un errore del programma si vede, invece di un tasto che non risponde
+{const er=m=>{if(m&&!/ResizeObserver|AbortError/.test(m))toast(`Errore ${VERSIONE}: ${String(m).slice(0,160)}. Mandami questa schermata`,()=>{})};addEventListener('error',e=>{if(e.message)er(e.message)});addEventListener('unhandledrejection',e=>er(e.reason?.message||e.reason))}
 /* ---------- navigazione e copertina ---------- */
 sistema();save();
 

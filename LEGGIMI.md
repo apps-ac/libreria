@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.3.0
+Versione 2.4.0
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -52,6 +52,8 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.4.0: gruppo "Letterature" (21 paesi) tra i generi, secondo il paese dell'autore; assegnate una volta agli autori noti (`AUT`, `st.lt`), le altre con "Proponi i generi" (`gl` = letteratura già controllata). Non per manga, fumetti e saggi
+- 2.3.1: correzione e aggiunta nell'elenco della foto dentro la pagina, non più in una finestra (su iPhone i tasti non rispondevano); correzioni applicate anche ai libri già in libreria; niente tastiera automatica; errori visibili
 - 2.3.0: consegna unica. 35 generi, più di uno per libro, filtro e proposte; scheda senza dove e posizione; aggiunta e ordine nella conferma della foto; scelta delle copertine; dorsi ritagliati dalla foto; Consigli
 - 1.9.0: stato "In lettura" (`st`: `I`) nella scheda, in elenco e nei filtri
 - 1.8.3: "Sistema i titoli" in maiuscolo con Gemini e conferma (`tk` = titolo già controllato); libri nuovi già nello stile giusto
