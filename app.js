@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='2.4.0',KEY='la-mia-libreria-v1';
+const VERSIONE='2.4.1',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),SC=document.querySelector('main'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GRUPPI={'Narrativa':['Narrativa','Classici','Romanzo storico','Romance','Avventura','Umorismo','Racconti'],'Fantastico e tensione':['Fantasy','Fantascienza','Distopia','Horror','Gialli','Thriller'],'Fumetti':[M,'Fumetti','Graphic novel'],'Per età':['Bambini','Ragazzi','Young adult'],'Saggi':['Saggistica','Storia','Biografie','Filosofia','Psicologia','Scienza','Società e politica','Economia'],'Arte e tempo libero':['Viaggi','Sport','Arte','Musica','Cinema','Cucina','Poesia','Teatro'],'Letterature':'italiana giapponese coreana cinese americana inglese irlandese francese tedesca spagnola portoghese russa nordica est-europea latinoamericana canadese australiana indiana araba africana greca+e+latina'.split(' ').map(x=>'Letteratura '+x.replace(/\+/g,' '))},GEN=Object.values(GRUPPI).flat();
 // generi uniti delle versioni vecchie: restano finché non si sceglie quello nuovo
@@ -222,9 +222,11 @@ async function cerca(n){const id=++giro,E=$('esito');$('isbn').value=n;const gia
 const serrato=t=>norm(t).replace(/ /g,''),uguale=(b,x)=>!!b.s&&norm(b.s)===norm(x.s)&&serrato(b.t)===serrato(x.t);
 function stesso(b,x){if(uguale(b,x))return true;if(!b.s||norm(b.s)!==norm(x.s))return false;const k=o=>norm(o.t).split(' ').filter(w=>w.length===1||!STOP.has(w)),p=k(b),q=k(x),nu=v=>v.filter(w=>/^\d+$/.test(w)).join();
  if(nu(p)!==nu(q))return false;const[c,l]=p.length<q.length?[p,q]:[q,p],testa=t=>serrato(t.split(/[:.(]/)[0]);if(c.length<2)return testa(b.t)===testa(x.t);return c.filter(w=>l.includes(w)).length/c.length>=.8}
-const trova=(x,ok)=>{const a=all().filter(i=>ok(i));return a.find(i=>uguale(B(i),x))||a.find(i=>stesso(B(i),x))||a.find(i=>quasi(B(i),x))||null};
+const sporco=o=>[o.a,o.s].some(v=>/^\d{1,2}(\s*,\s*\d{1,2})*$|^[IEGA]$|^#[0-9a-f]{6}$/i.test(v||''));
+const rovinato=(o,x)=>{if(!x.a||!x.t||!sporco(o)&&!(o.s&&norm(o.s)===norm(x.s)))return false;const p=serrato(o.t),t=serrato(x.t);return p===t&&sporco(o)||p.startsWith(t+serrato(x.a))};
+const trova=(x,ok)=>{const a=all().filter(i=>ok(i));return a.find(i=>uguale(B(i),x))||a.find(i=>stesso(B(i),x))||a.find(i=>rovinato(B(i),x))||a.find(i=>quasi(B(i),x))||null};
 // stesso titolo, ma manca l'autore in una delle due letture
-const quasi=(b,x)=>(!b.s||!x.s)&&!!serrato(b.t)&&serrato(b.t)===serrato(x.t),incerto=b=>!!b.id&&!!B(b.id)&&!uguale(B(b.id),b)&&!stesso(B(b.id),b);
+const quasi=(b,x)=>(!b.s||!x.s)&&!!serrato(b.t)&&serrato(b.t)===serrato(x.t),incerto=b=>!!b.id&&!!B(b.id)&&!uguale(B(b.id),b)&&!stesso(B(b.id),b)&&!rovinato(B(b.id),b);
 let pb=null; // pb: punto dell'elenco letto dalla foto dove va il prossimo libro
 function apri(x){const o={t:'',a:'',s:'',g:Q,l:'Italiano',bg:COL[Math.floor(Math.random()*COL.length)],fg:'#ffffff',w:60,h:88,...x};
  const fr=o.a&&all().find(i=>norm(B(i).a)===norm(o.a)&&B(i).g!==Q);if(fr){const f=B(fr);if(o.g===Q||f.g===M){delete o.gg;setG(o,gen(f))}o.s=f.s;o.a=f.a;if(/ \d+$/.test(f.t)){o.w=f.w;o.h=f.h;o.bg=f.bg}}
@@ -280,7 +282,7 @@ lingua: I italiano, E inglese, G giapponese, A altra
 colore: colore del dorso, es. #b3262d
 larghezza: larghezza del dorso in millesimi della larghezza della foto
 certo: 1 se titolo e volume si leggono con certezza, altrimenti 0
-editore: solo se si legge sul libro o riconosci il marchio, altrimenti vuoto
+editore: solo se si legge sul libro o riconosci il marchio, altrimenti vuoto, ma lascia le due barre
 riquadro: il rettangolo che contiene tutto e solo quel dorso, come quattro numeri da 0 a 1000 separati da spazi: alto sinistra basso destra
 Esempio: 1|Il nome della rosa|Umberto Eco|Eco|3,12|I|#7a1f33|38|1|Bompiani|112 340 871 378
 Se un dorso è illeggibile scrivilo lo stesso, con certo 0 e una descrizione breve al posto del titolo, es. Dorso rosso, «Vill…».`;
@@ -303,15 +305,25 @@ async function visione(d,testo,{prec=false,su=()=>{},cambio=()=>{}}={}){const bo
   if(err.lento)throw Error(`Google non ha risposto in ${Math.round((Date.now()-t0)/1000)} secondi, con ${n} modelli provati. Riprova più tardi.`);throw err}
  finally{blocco?.release?.().catch(()=>{})}}
 async function riduci(f,lato=2200){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,lato/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(u)}}
+// una riga di Gemini: ogni campo si riconosce da com'è fatto, perché a volte ne manca uno o ce n'è uno in più
+const LIN=/^(I|E|G|A|italiano|inglese|giapponese|altra)$/i,ESA=/^#[0-9a-f]{6}$/i,NUMG=/^\d{1,2}(\s*[,;]\s*\d{1,2})*$/,UNN=/^\d+([.,]\d+)?$/;
+function rigaLibro(l){const c=l.split('|').map(x=>x.trim().replace(/^["'`*]+|["'`*]+$/g,'').trim());if(c.length&&!c[0]&&/^\d+$/.test(c[1]||''))c.shift();if(c.length<6||!/^\d+$/.test(c[0]))return null;
+ // generi seguiti da lingua o colore: prima ci sono titolo, autore e cognome
+ const gi=c.findIndex((x,i)=>i>1&&(NUMG.test(x)||!x)&&(LIN.test(c[i+1]||'')||ESA.test(c[i+1]||'')||!c[i+1]&&ESA.test(c[i+2]||'')));
+ if(gi<0)return{r:c[0],t:c[1],a:/\p{L}{2}/u.test(c[2]||'')&&!LIN.test(c[2])?c[2]:'',s:'',g:[],lg:'?',ok:false,box:riqu(c)};
+ const f=c.slice(1,gi),n=f.length,a=n>2?f[n-2]:n===2?f[1]:'',o={r:c[0],t:(n>2?f.slice(0,n-2):f.slice(0,1)).join(' ').trim(),a,s:n>2?f[n-1]:cog(a),g:(c[gi].match(/\d+/g)||[]).map(x=>GEN[x-1]).filter(Boolean),lg:LIN.test(c[gi+1])?{i:'I',e:'E',g:'G',a:'A'}[/^ingl/i.test(c[gi+1])?'e':c[gi+1][0].toLowerCase()]:'?'};
+ let x=c.slice(gi+1);if(LIN.test(x[0])||!x[0])x=x.slice(1);o.bg=x.find(y=>ESA.test(y));x=x.filter(y=>!ESA.test(y));o.box=riqu(x);
+ if(x.length>=5&&x.slice(-4).every(y=>UNN.test(y)))x=x.slice(0,-4);const nu=x.filter(y=>UNN.test(y)),no=x.find(y=>/^(no|false|falso)$/i.test(y));o.w=nu.find(y=>+y>1);const ce=nu.filter(y=>y==='0'||y==='1').at(-1);o.ok=ce!=='0'&&!no;o.ed=x.find(y=>/\p{L}{2}/u.test(y)&&!/^(no|s[iì]|true|false|vero|falso|vuoto|null|n\/?a)$/i.test(y)&&!/\d+\D+\d+\D+\d+/.test(y))||'';return o}
+function riqu(c){const ok=v=>v.length===4&&v.every(x=>x<=1000)&&v[2]-v[0]>8&&v[3]-v[1]>3?v:null;for(const y of[...c].reverse()){const v=(y.match(/\d+(\.\d+)?/g)||[]).map(Number);if(v.length===4&&!ESA.test(y)&&!/\p{L}{4}/u.test(y)){const q=ok(v);if(q)return q}}const z=c.filter(Boolean).slice(-4);return c.length>=5&&z.every(y=>UNN.test(y))?ok(z.map(Number)):null}
 function pulisci(txt){const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,d)=>Number.isFinite(+v)&&+v>0?Math.min(b,Math.max(a,+v)):d,out=[];
- const vg=GEN.filter(x=>x!==Q);for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<9||!/^\d+$/.test(c[0]))continue;let ed='',box=null;if(c.length>=11&&(/^[\[\]\d\s,.]*$/.test(c.at(-1))&&/^[01]$/.test(c.at(-3)))){const v=(c.pop().match(/\d+(\.\d+)?/g)||[]).map(Number);ed=c.pop().slice(0,60);if(v.length===4&&v.every(x=>x<=1000)&&v[2]-v[0]>8&&v[3]-v[1]>3)box=v}const vs=String(c.at(-5)).split(',').map(x=>vg[x.trim()-1]).filter(Boolean);const n=c.length,[,lg,bg0,w,ok]=c.slice(n-5),t0=c.slice(1,n-7).join(' ').replace(/\s*_+\s*/g,': ').slice(0,200),t=ok!=='0'?stile(t0,lg==='E'):t0;if(!t)continue;const bg=hex(bg0,COL[out.length%COL.length]),a=c[n-7].slice(0,120),certo=ok!=='0';
-  out.push({r:Math.round(num(c[0],1,12,1)),t,a,s:c[n-6]||cog(a),...setG({},certo?conL(vs):[]),...(ed?{ed}:{}),...(box?{box}:{}),l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[lg]||'?',bg,fg:chiaro(bg)?'#17181a':'#ffffff',w:Math.round(num(w,14,140,box?Math.min(140,Math.max(14,box[3]-box[1])):35)*1.512),h:80+[...t].reduce((a,x)=>a+x.charCodeAt(0),0)%13,ok:certo})}
+ for(const l of txt.split('\n')){const o=rigaLibro(l);if(!o)continue;const t0=o.t.replace(/\s*_+\s*/g,': ').slice(0,200),t=o.ok?stile(t0,o.lg==='E'):t0;if(!t)continue;const bg=hex(o.bg,COL[out.length%COL.length]),box=o.box;
+  out.push({r:Math.round(num(o.r,1,12,1)),t,a:o.a.slice(0,120),s:o.s||cog(o.a),...setG({},o.ok?conL(o.g):[]),...(o.ed?{ed:o.ed.slice(0,60)}:{}),...(box?{box}:{}),l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[o.lg]||'?',bg,fg:chiaro(bg)?'#17181a':'#ffffff',w:Math.round(num(o.w,14,140,box?Math.min(140,Math.max(14,box[3]-box[1])):35)*1.512),h:80+[...t].reduce((a,x)=>a+x.charCodeAt(0),0)%13,ok:o.ok})}
  if(out.length)return out;
  for(const m of txt.match(/\{[^{}]*\}/g)||[]){let o;try{o=JSON.parse(m)}catch{continue}const t=String(o.t??'').trim().slice(0,200);if(!t)continue;const a=String(o.a??'').trim().slice(0,120),ok=o.ok!==false,bg=hex(o.bg,COL[out.length%COL.length]);
   out.push({r:Math.round(num(o.r,1,12,1)),t,a,s:String(o.s??'').trim()||cog(a),g:ok&&(GEN.includes(o.g)||VEC[o.g])?o.g:Q,l:['Italiano','Inglese','Giapponese','Altra'].includes(o.l)?o.l:'?',bg,fg:hex(o.fg,chiaro(bg)?'#17181a':'#ffffff'),w:Math.round(num(o.w,14,140,35)*1.512),h:Math.round(num(o.h,60,100,86)),ok})}
  return out}
 let boz=null,foto=null,prima=null;try{boz=JSON.parse(leggiLS(KB));if(boz&&!st.mobili.some(m=>m.id===boz.m))boz=null}catch{}
-function abbina(){const usati=new Set();for(const b of boz.x)b.id=null;for(const f of[uguale,stesso,quasi])for(const b of boz.x){if(b.id)continue;const i=all().find(i=>!usati.has(i)&&f(B(i),b));if(i){b.id=i;usati.add(i)}}
+function abbina(){const usati=new Set();for(const b of boz.x)b.id=null;for(const f of[uguale,stesso,rovinato,quasi])for(const b of boz.x){if(b.id)continue;const i=all().find(i=>!usati.has(i)&&f(B(i),b));if(i){b.id=i;usati.add(i)}}
  const mo=st.mobili.find(m=>m.id===boz.m);for(const b of boz.x){const t=bersaglio(mo,boz.k,b.r),gia=t.nuovo?[]:mo.rip[ki(mo,t.c,t.r)];b.rip=!boz.sost&&!b.ok&&!b.id&&gia.some(i=>B(i).g===Q);b.si=!b.rip}}
 let legge=false,avanza='';function pallino(){const e=document.querySelector('[data-v=C]');e.dataset.dot=legge?'l':boz?'p':'';e.setAttribute('aria-label','Casa'+(legge?', foto in lettura':boz?', elenco da salvare':''));if(view==='C')avvisiCasa()}
 let nsel=1; // caselle scelte: #fr è la prima, nsel quante in giù nella stessa colonna
@@ -529,15 +541,18 @@ $('avv').onclick=e=>{const a=e.target.dataset.av;if(a==='r')go('R');if(a==='u'){
 $('svtutto').onclick=()=>apriSvuota({});
 
 // scorre solo <main>: la barra in basso non è più "fissa", che su iPhone si stacca dopo la tastiera
-// dopo la tastiera rimette a posto anche la finestra aperta, così disegno e punti toccabili coincidono
-{let tr;const rimetti=()=>{clearTimeout(tr);tr=setTimeout(()=>{if(document.activeElement?.matches('input:not([type=checkbox]):not([type=color]),textarea'))return;window.scrollTo(0,0);const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){const y=d.scrollTop;d.style.display='none';void d.offsetHeight;d.style.display='';d.scrollTop=y}},120)};let alt=visualViewport?.height||0;addEventListener('focusout',e=>e.target.matches?.('input:not([type=checkbox]),textarea')&&rimetti());visualViewport?.addEventListener('resize',()=>{const h=visualViewport.height;if(h>alt+60)rimetti();alt=h})}
+// dopo la tastiera l'iPhone può lasciare lo schermo più basso o i punti toccabili spostati: si fa rimisurare la pagina
+let rimisure=0;{const scrive=()=>document.activeElement?.matches('input:not([type=checkbox]):not([type=color]):not([type=file]),textarea');let tr,giu=false,tasti=false;const V=visualViewport;
+ const rimetti=(ms=140)=>{clearTimeout(tr);tr=setTimeout(()=>{if(scrive())return;if(giu)return rimetti(200);if(!tasti&&!scrollY&&!(V?.offsetTop>1))return;tasti=false;rimisure++;window.scrollTo(0,0);const el=[SC,...document.querySelectorAll('dialog[open]')].map(e=>[e,e.scrollTop]),D=document.body;D.style.display='none';void D.offsetHeight;D.style.display='';el.forEach(([e,y])=>e.scrollTop=y);window.scrollTo(0,0)},ms)};
+ addEventListener('pointerdown',()=>giu=true,true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>giu=false,true);
+ addEventListener('focusin',()=>{if(scrive())tasti=true});addEventListener('focusout',()=>rimetti());V?.addEventListener('resize',()=>rimetti(200))}
 // un errore del programma si vede, invece di un tasto che non risponde
 {const er=m=>{if(m&&!/ResizeObserver|AbortError/.test(m))toast(`Errore ${VERSIONE}: ${String(m).slice(0,160)}. Mandami questa schermata`,()=>{})};addEventListener('error',e=>{if(e.message)er(e.message)});addEventListener('unhandledrejection',e=>er(e.reason?.message||e.reason))}
 /* ---------- navigazione e copertina ---------- */
 sistema();save();
 
-function refresh(){({S:draw,E:elenco,C:casa,A:bannerQui,R(){ripFoto();if(!$('bsi'))rivedi()},M(){menu();vediChiave()},G:()=>consigli()})[view]()}
-function go(v){if(v!=='A'&&v!=='R')pb=null;if(v!=='A'&&v!=='E')qui=null;if(v!=='A')stopCam();view=v;for(const k of'SECAMRG')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(v==='R'?'C':v)));refresh();SC.scrollTo(0,0)}
+function refresh(){({S:draw,E:elenco,C:casa,A:bannerQui,R(){ripFoto();if(!$('bsi'))rivedi();if(!bz)riprendiBz()},M(){menu();vediChiave()},G:()=>consigli()})[view]()}
+function go(v){if(typeof nascondiBz==='function')nascondiBz();if(v!=='A'&&v!=='R')pb=null;if(v!=='A'&&v!=='E')qui=null;if(v!=='A')stopCam();view=v;for(const k of'SECAMRG')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(v==='R'?'C':v)));refresh();SC.scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){qui=pb=null;go(b.dataset.v)}};
 {const C=['#c8232d','#1f6c6c','#e3a52e','#26306b','#e9e4da','#2f9160','#dc6a2c','#8fc1e3','#7a1f33','#e48bb3','#17181a','#2680c2'];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const libro=(x,y,w,h,c)=>{const d=c==='#e9e4da'||c==='#8fc1e3'||c==='#e3a52e'?'#17181a':'#fff',k=Math.floor(rnd()*4);return`<g transform="translate(${x} ${y-h})"><rect width="${w}" height="${h}" rx="2" fill="${c}"/><rect width="${w*.16}" height="${h}" rx="2" fill="#fff" opacity=".2"/><rect x="${w*.84}" width="${w*.16}" height="${h}" fill="#000" opacity=".16"/>${k===0?`<path d="M0 ${h*.14}h${w}M0 ${h*.18}h${w}M0 ${h*.84}h${w}" stroke="${d}" stroke-width="1.6" opacity=".8"/>`:k===1?`<rect x="${w*.24}" y="${h*.16}" width="${w*.52}" height="${h*.44}" rx="1" fill="${d}" opacity=".85"/>`:k===2?`<circle cx="${w/2}" cy="${h*.8}" r="${w*.22}" fill="${d}" opacity=".85"/><rect x="${w*.4}" y="${h*.14}" width="${w*.2}" height="${h*.48}" fill="${d}" opacity=".6"/>`:`<rect x="${w*.38}" y="${h*.12}" width="${w*.24}" height="${h*.7}" rx="1" fill="${d}" opacity=".75"/>`}</g>`};
