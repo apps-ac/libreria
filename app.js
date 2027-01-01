@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='1.3.0',KEY='la-mia-libreria-v1';
+const VERSIONE='1.3.1',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GEN=['Narrativa','Classici','Saggi, viaggi e sport','Ragazzi','Fantasy','Horror','Gialli e thriller','Fantascienza','Poesia e teatro','Arte e cucina','Fumetti',M,Q];
 const COL=['#b3262d','#1f6c6c','#dba63c','#3a3a8c','#2f9160','#dc6a2c','#2680c2','#6f2a24','#a82a78','#3e5a54'];
@@ -262,6 +262,7 @@ function salvaFoto(){raccogli(-1);prima=JSON.stringify(st);const mo=st.mobili.fi
  $('fes').innerHTML=`<div class="note"><b>Salvato: ${nuovi} nuovi, ${mossi} già presenti</b>${resto?`${resto} libri di questi ripiani non erano tra quelli salvati: sono rimasti al loro posto.`:'Ripiani aggiornati.'}<div class="two" style="margin-top:8px"><button id="fan">Annulla</button><button id="fve">Vedi scaffale</button></div></div>`;
  $('fan').onclick=()=>{st=JSON.parse(prima);prima=null;save();ripFoto();$('fes').innerHTML='<div class="note">Inserimento annullato.</div>'};$('fve').onclick=()=>{$('fes').innerHTML='';mode='now';go('S')};ripFoto();$('fes').scrollIntoView({block:'center'})}
 /* chiave */
+$('kcp').onclick=async()=>{try{await navigator.clipboard.writeText($('kin0').value);toast('Copiato: incollalo nella barra di Safari')}catch{$('kin0').focus();$('kin0').setSelectionRange(0,99);toast('Tieni premuto sull’indirizzo e scegli Copia')}};
 function vediChiave(){const k=chiave();$('kst').textContent=k?'Chiave salvata su questo telefono, finisce con '+k.slice(-4)+'.':'Nessuna chiave salvata.';$('kno').hidden=$('kpr').hidden=!k}
 $('kf').onsubmit=e=>{e.preventDefault();const k=$('kin').value.trim();if(!/^[\w.\-]{20,}$/.test(k))return toast('Non sembra una chiave: copiala intera');if(!scriviLS(KG,k))return toast('Chiave non salvata: memoria bloccata');$('kin').value='';$('kin').blur();$('kre').innerHTML='';vediChiave();toast('Chiave salvata')};
 $('kno').onclick=()=>{scriviLS(KG,null);$('kre').innerHTML='';vediChiave();toast('Chiave tolta')};

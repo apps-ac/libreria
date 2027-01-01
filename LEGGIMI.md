@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 1.3.0
+Versione 1.3.1
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -42,6 +42,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 1.3.1: indirizzo della chiave Gemini da copiare, al posto del link che si bloccava
 - 1.3.0: scheda con i dettagli, letto e da leggere (campo `st`: `L` o `D`), filtro in Elenco
 - 1.2.0: stanze, mobili a colonne disegnati, forma da foto, risposta con stanza, ripiano e lato, riordino per mobile, stanza o casa
 - 1.1.0: foto dei ripiani dall'app, controllo prima di salvare, libri già presenti riconosciuti
