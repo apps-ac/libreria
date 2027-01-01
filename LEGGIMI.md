@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 1.0.0
+Versione 1.3.0
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -28,6 +28,21 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - Open Library: `openlibrary.org/api/books`
 - Google Books non usato: senza chiave rifiuta le richieste
 
+## Foto dei ripiani
+
+- L'app manda la foto a Gemini (`gemini-flash-latest`, poi 3.8 e 3.6 se manca)
+- Chiave solo nel telefono, voce `la-mia-libreria-gemini`: mai nei file né nella copia di sicurezza
+- Bozza da controllare: `la-mia-libreria-bozza`
+
+## Mobili
+
+- `m.rip` è una lista piatta: colonna 1 dall'alto in basso, poi colonna 2 e così via
+- `m.col` ripiani per colonna, `m.lar` larghezze, `m.vuoti` caselle segnate vuote, `m.stanza`
+- `sistema()` completa i dati delle versioni vecchie
+
 ## Versioni
 
+- 1.3.0: scheda con i dettagli, letto e da leggere (campo `st`: `L` o `D`), filtro in Elenco
+- 1.2.0: stanze, mobili a colonne disegnati, forma da foto, risposta con stanza, ripiano e lato, riordino per mobile, stanza o casa
+- 1.1.0: foto dei ripiani dall'app, controllo prima di salvare, libri già presenti riconosciuti
 - 1.0.0: prima versione, 75 dorsi dalla prima foto (69 letti, 6 da controllare)

@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='1.0.0',KEY='la-mia-libreria-v1';
+const VERSIONE='1.3.0',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GEN=['Narrativa','Classici','Saggi, viaggi e sport','Ragazzi','Fantasy','Horror','Gialli e thriller','Fantascienza','Poesia e teatro','Arte e cucina','Fumetti',M,Q];
 const COL=['#b3262d','#1f6c6c','#dba63c','#3a3a8c','#2f9160','#dc6a2c','#2680c2','#6f2a24','#a82a78','#3e5a54'];
@@ -12,8 +12,8 @@ for(const L of LOTTI){if(st.lotti.includes(L.id))continue;
  let m=st.mobili.find(x=>x.nome===L.mobile);if(!m){m={id:'m-'+L.id,nome:L.mobile,rip:[]};st.mobili.push(m)}
  L.ripiani.forEach((r,k)=>{const n=k+(L.da||0);while(m.rip.length<=n)m.rip.push([]);r.forEach(b=>{if(st.libri[b.id])return;const{id,...o}=b;st.libri[id]=o;m.rip[n].push(id)})});st.lotti.push(L.id)}
 const B=i=>st.libri[i];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch{toast('Salvataggio non riuscito: memoria piena o bloccata')}}
-save();navigator.storage?.persist?.().catch(()=>{});
+function save(){sistema();try{localStorage.setItem(KEY,JSON.stringify(st))}catch{toast('Salvataggio non riuscito: memoria piena o bloccata')}}
+navigator.storage?.persist?.().catch(()=>{});
 let tt;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
 
 let cur=st.mobili[0].id,mode='now',crit='genere',on=[],view='S';
@@ -22,31 +22,57 @@ const uniq=x=>[...new Set(x)],nat=(a,b)=>a.localeCompare(b,'it',{numeric:true});
 const cog=a=>(a||'').split(',')[0].trim().split(' ').at(-1)||'';
 const cmp=(a,b)=>{a=B(a);b=B(b);return nat(a.s,b.s)||nat(a.a,b.a)||(a.o??99)-(b.o??99)||nat(a.t,b.t)};
 function where(i){for(const m of st.mobili)for(let k=0;k<m.rip.length;k++){const n=m.rip[k].indexOf(i);if(n>=0)return{m,k,n}}}
-const posto=w=>(st.mobili.length>1?w.m.nome+', ripiano ':'Ripiano ')+(w.k+1);
+/* ---------- forma dei mobili ---------- */
+// m.rip è una lista piatta: colonna 1 dall'alto in basso, poi colonna 2... m.col = ripiani per colonna, m.lar = larghezze, m.vuoti = caselle segnate vuote
+function sistema(){for(const m of st.mobili){m.stanza??='';if(!Array.isArray(m.col)||!m.col.length)m.col=[m.rip.length||1];let s=m.col.reduce((a,b)=>a+b,0);while(m.rip.length<s)m.rip.push([]);if(m.rip.length>s)m.col[m.col.length-1]+=m.rip.length-s;
+ m.lar=m.col.map((_,c)=>+m.lar?.[c]||1);m.vuoti=m.rip.map((r,k)=>!r.length&&!!m.vuoti?.[k])}
+ if(st.old&&!Array.isArray(st.old))st.old=st.old.rip?[{id:st.old.id,rip:st.old.rip}]:null}
+function cr(m,k){let c=0;while(c<m.col.length-1&&k>=m.col[c])k-=m.col[c++];return{c,r:k}}
+const ki=(m,c,r)=>m.col.slice(0,c).reduce((a,b)=>a+b,0)+r;
+const ORD=['primo','secondo','terzo','quarto','quinto','sesto','settimo','ottavo','nono','decimo','undicesimo','dodicesimo'];
+const nomeCol=(m,c)=>m.col.length===2?['colonna di sinistra','colonna di destra'][c]:m.col.length===3?['colonna di sinistra','colonna centrale','colonna di destra'][c]:'colonna '+(c+1)+' da sinistra';
+const cella=(m,k)=>{const{c,r}=cr(m,k);return m.col.length>1?`Colonna ${c+1}, ripiano ${r+1}`:`Ripiano ${r+1}`};
+const PREP={sala:'in',salotto:'in',soggiorno:'in',camera:'in',cameretta:'in',cucina:'in',corridoio:'in',bagno:'in',taverna:'in',mansarda:'in',soffitta:'in',cantina:'in',garage:'in',ufficio:'in',studio:'nello ',ingresso:'nell’',disimpegno:'nel '};
+function inStanza(s){const p=PREP[norm(s).split(' ')[0]];return p?(p==='in'?'in ':p)+s[0].toLowerCase()+s.slice(1):s}
+const mag=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function posto(w){const m=w.m,{c,r}=cr(m,w.k),p=[];if(m.stanza)p.push(inStanza(m.stanza));
+ if(st.mobili.length>1&&(!m.stanza||st.mobili.some(o=>o!==m&&norm(o.stanza)===norm(m.stanza))))p.push(m.nome);
+ if(m.col.length>1)p.push(nomeCol(m,c));p.push((ORD[r]||(r+1)+'°')+' ripiano');return mag(p.join(', '))}
+function lato(w){const x=w.m.rip[w.k];if(x.length<3)return'';const p=(W(x.slice(0,w.n))+B(x[w.n]).w/2)/W(x);return p<.34?', a sinistra':p>.66?', a destra':', al centro'}
+// disegno del mobile; on = caselle accese, sel = attributo per il tocco
+function disegno(m,{on=[],tap='',h=150,num=false}={}){return`<div class="mob" style="height:${h}px" role="group" aria-label="${esc(m.nome)}">${m.col.map((n,c)=>`<div class="co" style="flex:${m.lar[c]} 1 0">${Array.from({length:n},(_,r)=>{const k=ki(m,c,r),x=m.rip[k]||[],T=Math.max(W(x),1100),t=tap?'button':'div';return`<${t} ${tap?`type="button" data-${tap}="${esc(m.id)}|${k}" aria-label="${esc(cella(m,k))}, ${x.length?x.length+' libri':m.vuoti[k]?'vuoto':'da fotografare'}"`:''} class="ce${on.includes(k)?' acc':''}${x.length?'':m.vuoti[k]?' vu':' df'}">${x.map(i=>`<i style="width:${(B(i).w/T*100).toFixed(2)}%;height:${Math.round(B(i).h*.8)}%;background:${esc(B(i).bg)}"></i>`).join('')}${num?`<s>${x.length||(m.vuoti[k]?'vuoto':'?')}</s>`:''}</${t}>`}).join('')}</div>`).join('')}</div>`}
 
 /* ---------- consiglio ---------- */
-function suggest(){const rip=mob().rip,ids=rip.flat().filter(i=>B(i).g!==Q),ql=rip.map(x=>x.filter(i=>B(i).g===Q));
+let scopo='m';
+const mobScopo=()=>scopo==='c'?st.mobili:scopo==='s'&&mob().stanza?st.mobili.filter(m=>norm(m.stanza)===norm(mob().stanza)):[mob()];
+function suggest(){ // caselle coinvolte: con libri o segnate vuote; le altre non sono ancora state fotografate
+ const cel=mobScopo().flatMap(m=>m.rip.map((x,k)=>({m,k,x}))).filter(c=>c.x.length||c.m.vuoti[c.k]),ids=cel.flatMap(c=>c.x).filter(i=>B(i).g!==Q),N=cel.length;if(!N)return[];
  const LG=['Inglese','Italiano','Giapponese','Altra','?'],gr=i=>{const b=B(i);return b.g===M?99:crit==='genere'?GEN.indexOf(b.g):crit==='lingua'?LG.indexOf(b.l):0};
- const seq=ids.sort((a,b)=>gr(a)-gr(b)||cmp(a,b)),out=rip.map(()=>[]),N=rip.length,T=W(seq);
- const cum=[0];seq.forEach(i=>cum.push(cum.at(-1)+B(i).w));
- let from=0;for(let k=0;k<N;k++){let to=seq.length;if(k<N-1){const goal=T*(k+1)/N;let best=from,bd=1e9;
-   for(let j=from;j<=seq.length;j++){const edge=j>0&&j<seq.length&&gr(seq[j-1])!==gr(seq[j]);const d=Math.abs(cum[j]-goal)-(edge?T/N*.14:0);if(d<bd){bd=d;best=j}}to=best}
-  out[k]=[...seq.slice(from,to),...ql[k]];from=to}
- return out}
+ const seq=ids.sort((a,b)=>gr(a)-gr(b)||cmp(a,b)),T=W(seq),pieni=cel.filter(c=>c.x.length),med=W(pieni.flatMap(c=>c.x))/(pieni.length||1);
+ const q=cel.map(c=>c.x.length?Math.max(W(c.x.filter(i=>B(i).g!==Q)),med*.15):med*c.m.lar[cr(c.m,c.k).c]),S=q.reduce((a,b)=>a+b,0),cum=[0];seq.forEach(i=>cum.push(cum.at(-1)+B(i).w));
+ let from=0,ac=0;cel.forEach((c,k)=>{ac+=q[k];let to=seq.length;if(k<N-1){const goal=T*ac/S;let best=from,bd=1e9;
+   for(let j=from;j<=seq.length;j++){const edge=j>0&&j<seq.length&&gr(seq[j-1])!==gr(seq[j]),d=Math.abs(cum[j]-goal)-(edge?T/N*.16:0);if(d<bd){bd=d;best=j}}to=best}
+  c.p=[...seq.slice(from,to),...c.x.filter(i=>B(i).g===Q)];from=to});return cel}
 function label(x){if(mode==='now')return'';const y=x.filter(i=>B(i).g!==Q);if(!y.length)return'';if(crit==='genere'||y.every(i=>B(i).g===M))return uniq(y.map(i=>B(i).g)).join(', ');if(crit==='lingua')return uniq(y.map(i=>B(i).l)).join(', poi ');return'da '+B(y[0]).s+' a '+B(y.at(-1)).s}
 
 /* ---------- scaffale ---------- */
-function spina(i){const b=B(i),n=b.t.match(/^(.+?) (\d+)$/);return`<button class="sp${on.includes(i)?' on':''}" data-b="${esc(i)}" style="width:${Math.max(26,b.w*.52)}px;height:${b.h*2}px;background:${esc(b.bg)};color:${esc(b.fg)}" aria-label="${esc(b.t+', '+b.a)}"><b>${esc(n?n[1]:b.t)}</b>${n?`<em>${n[2]}</em>`:b.w>48&&b.a?`<i>${esc(b.a)}</i>`:''}</button>`}
-function draw(){const m=mob(),p=mode==='now'?m.rip:suggest(),old=[...document.querySelectorAll('.books')].map(e=>e.scrollLeft),a=all(),un=a.filter(i=>B(i).g===Q).length;
+const STATI={L:'Letto',D:'Da leggere'};
+function spina(i){const b=B(i),n=b.t.match(/^(.+?) (\d+)$/);return`<button class="sp${on.includes(i)?' on':''}" data-b="${esc(i)}" style="width:${Math.max(26,b.w*.52)}px;height:${b.h*2}px;background:${esc(b.bg)};color:${esc(b.fg)}" aria-label="${esc(b.t+', '+b.a+(b.st?', '+STATI[b.st]:''))}">${b.st?`<u class="st-${b.st}"></u>`:''}<b>${esc(n?n[1]:b.t)}</b>${n?`<em>${n[2]}</em>`:b.w>48&&b.a?`<i>${esc(b.a)}</i>`:''}</button>`}
+function draw(){const m=mob(),sug=mode==='sug',cel=sug?suggest():m.rip.map((x,k)=>({m,k,x,p:x})),old=[...document.querySelectorAll('.books')].map(e=>e.scrollLeft),a=all(),un=a.filter(i=>B(i).g===Q).length,ac=on.length>0;
  $('tot').textContent=`${a.length} libri${un?`, ${un} da controllare`:''}`;
- $('mob').hidden=st.mobili.length<2;$('mob').innerHTML=st.mobili.map(x=>`<button data-k="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}</button>`).join('');
+ $('mob').hidden=st.mobili.length<2||ac;$('mob').innerHTML=st.mobili.map(x=>`<button data-k="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}${x.stanza?', '+esc(x.stanza):''}</button>`).join('');
  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===crit));
- const sug=mode==='sug';$('mode').hidden=$('why').hidden=on.length>0;$('tutti').hidden=!on.length;$('crit').hidden=$('ok').hidden=$('mosse').hidden=!sug;$('undo').hidden=sug||!st.old||st.old.id!==m.id;
- if(sug){const mv=[];p.forEach((x,k)=>x.forEach(i=>{const f=m.rip.findIndex(r=>r.includes(i));if(f!==k)mv.push([i,f,k])}));
-  $('mt').textContent=mv.length===1?'1 libro cambia ripiano':mv.length+' libri cambiano ripiano';$('ml').innerHTML=mv.map(([i,f,k])=>`<li>${esc(B(i).t)}: dal ${f+1} al ${k+1}</li>`).join('')||'<li>Nessuno spostamento tra ripiani</li>'}
- $('why').textContent=sug?'Dentro ogni gruppo: autore A–Z, serie in ordine. Spazio stimato dalla foto.':'Tocca un libro per correggerlo o spostarlo.';
- $('lib').innerHTML=p.map((x,k)=>{const l=label(x),no=on.length&&!x.some(i=>on.includes(i))?' hidden':'';return`<div class="books${on.length?' dim':''}"${no}>${x.map(spina).join('')||'<span class="empty">Ripiano vuoto</span>'}</div><div class="board"${no}><div class="in"><span>Ripiano ${k+1}${l?': '+esc(l):''}</span><span>${sug?'pieno al '+Math.round(W(x)/1512*100)+'%':x.length===1?'1 libro':x.length+' libri'}</span></div></div>`}).join('');
+ $('mode').hidden=$('why').hidden=ac;$('tutti').hidden=!ac;$('inv').hidden=ac||sug||!!m.stanza;$('crit').hidden=$('scw').hidden=$('ok').hidden=$('mosse').hidden=!sug;$('scw').hidden||=st.mobili.length<2;$('undo').hidden=sug||ac||!st.old;
+ $('dis').innerHTML=sug?'':disegno(m,{tap:'vr',h:Math.max(ac?110:120,Math.max(...m.col)*(ac?34:40)),on:ac?uniq(on.map(where).filter(w=>w.m===m).map(w=>w.k)):[]});
+ const nm=c=>(mobScopo().length>1?c.m.nome+', ':'')+cella(c.m,c.k).toLowerCase();
+ if(sug){const da={};cel.forEach(c=>c.x.forEach(i=>da[i]=c));const mv=cel.flatMap(c=>c.p.filter(i=>da[i]!==c).map(i=>[i,da[i],c])),df=mobScopo().flatMap(o=>o.rip.filter((x,k)=>!x.length&&!o.vuoti[k])).length;
+  $('mt').textContent=mv.length===1?'1 libro cambia ripiano':mv.length+' libri cambiano ripiano';$('ml').innerHTML=mv.map(([i,f,k])=>`<li>${esc(B(i).t)}: da ${esc(nm(f))} a ${esc(nm(k))}</li>`).join('')||'<li>Nessuno spostamento tra ripiani</li>';
+  $('ok').disabled=!cel.length;$('why').textContent='Dentro ogni gruppo: autore A–Z, serie in ordine. Spazio stimato dalle foto.'+(df?` ${df===1?'Una casella non ancora fotografata è esclusa':df+' caselle non ancora fotografate sono escluse'}.`:'')}
+ else $('why').textContent='Tocca un libro per i dettagli o per segnarlo letto.';
+ let pm=m;$('lib').innerHTML=cel.map(({m:o,k,x,p})=>{const l=label(p),no=ac&&!p.some(i=>on.includes(i))?' hidden':'',tit=o!==pm||sug&&k===0&&mobScopo().length>1?`<h2 class="in">${esc(o.nome)}</h2>`:'';pm=o;return`${tit}<div class="books${ac?' dim':''}" data-rip="${k}"${no}>${p.map(spina).join('')||`<span class="empty">${o.vuoti[k]?'Vuoto':'Da fotografare'}</span>`}</div><div class="board"${no}><div class="in"><span>${cella(o,k)}${l?': '+esc(l):''}</span><span>${sug&&W(x)>600?'spazio '+Math.round(W(p)/W(x)*100)+'%':p.length===1?'1 libro':p.length+' libri'}</span></div></div>`}).join('');
  document.querySelectorAll('.books').forEach((e,k)=>e.scrollLeft=old[k]||0)}
+$('dis').onclick=e=>{const b=e.target.closest('[data-vr]');if(b){const k=b.dataset.vr.split('|')[1];if(on.length){clear();draw()}vaiRip(k)}};
+$('scw').onchange=()=>{scopo=$('scw').value;draw()};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const STOP=new Set('dov dove e sono sta stanno il lo la i gli le l un una di del dello della dei degli delle d a da in che ho ce c mi sai dire trova cerca trovo libro libri volume volumi numero n messo mio miei the of and'.split(' '));
 function find(q){const t=norm(q).split(' ').filter(Boolean);let k=t.filter(x=>!STOP.has(x));if(!k.length)k=t;if(!k.length)return[];
@@ -59,22 +85,23 @@ function ask(q){$('q').value=q;on=[];if(!norm(q)){$('ans').innerHTML='';return d
  if(!h.length){$('ans').innerHTML='<div class="note"><b>Non c’è tra i tuoi libri</b>Prova un’altra parola del titolo, o guarda tra quelli da controllare.</div>';return draw()}
  const w=h.map(where),same=w.every(x=>x.m===w[0].m&&x.k===w[0].k);
  if(h.length>3&&same&&new Set(h.map(i=>B(i).a)).size===1){const n=w.map(x=>x.n+1),a=Math.min(...n),z=Math.max(...n),un=z-a+1===h.length;$('ans').innerHTML=`<button class="hit" data-h="*"><b>${esc(posto(w[0]))}${un?`, dal ${a}° al ${z}°`:''}</b><span>${h.length} libri di ${esc(B(h[0]).a)}${un?'':', non tutti vicini: li vedi evidenziati'}</span></button>`;$('ans').ids=h;return show(h)}
- $('ans').innerHTML=h.slice(0,6).map((i,j)=>`<button class="hit${j?' alt':''}" data-h="${esc(i)}"><b>${esc(posto(w[j]))}, ${w[j].n+1}° da sinistra</b><span>«${esc(B(i).t)}»${B(i).a?' di '+esc(B(i).a):''}, ${esc(near(i))}</span></button>`).join('')+(h.length>6?`<p class="small">E altri ${h.length-6}: aggiungi una parola.</p>`:'');show(h.length>1?h.filter(i=>where(i).m===w[0].m):h)}
+ $('ans').innerHTML=h.slice(0,6).map((i,j)=>`<button class="hit${j?' alt':''}" data-h="${esc(i)}"><b>${esc(posto(w[j])+lato(w[j]))}</b><span>${w[j].n+1}° da sinistra: «${esc(B(i).t)}»${B(i).a?' di '+esc(B(i).a):''}, ${esc(near(i))}</span></button>`).join('')+(h.length>6?`<p class="small">E altri ${h.length-6}: aggiungi una parola.</p>`:'');show(h.length>1?h.filter(i=>where(i).m===w[0].m):h)}
 $('ask').onsubmit=e=>{e.preventDefault();$('q').blur();ask($('q').value)};$('q').oninput=()=>{if(!$('q').value)ask('')};
 $('ans').onclick=e=>{const b=e.target.closest('[data-h]');if(b)show(b.dataset.h==='*'?$('ans').ids:b.dataset.h)};
 $('tutti').onclick=()=>{clear();draw()};
 $('mob').onclick=e=>{if(e.target.dataset.k){cur=e.target.dataset.k;clear();draw()}};
 $('mode').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;clear();draw()}};$('crit').onclick=e=>{if(e.target.dataset.c){crit=e.target.dataset.c;draw()}};
-$('ok').onclick=()=>{const m=mob(),p=suggest();st.old={id:m.id,rip:m.rip};m.rip=p;save();mode='now';draw();scrollTo(0,0);toast('Fatto: ora le risposte usano questa disposizione')};
-$('undo').onclick=()=>{mob().rip=st.old.rip;st.old=null;save();clear();draw();toast('Riordino annullato')};
+$('ok').onclick=()=>{const cel=suggest(),ms=uniq(cel.map(c=>c.m));st.old=ms.map(m=>({id:m.id,rip:m.rip,vuoti:m.vuoti}));ms.forEach(m=>m.rip=[...m.rip]);cel.forEach(c=>c.m.rip[c.k]=c.p);save();mode='now';draw();scrollTo(0,0);toast('Fatto: ora le risposte usano questa disposizione')};
+$('undo').onclick=()=>{st.old.forEach(o=>{const m=st.mobili.find(x=>x.id===o.id);if(m){m.rip=o.rip;if(o.vuoti)m.vuoti=o.vuoti}});st.old=null;save();clear();draw();toast('Riordino annullato')};
 
 /* ---------- elenco ---------- */
-function list(){const by=$('by').value,q=norm($('f').value).split(' ').filter(Boolean),g=$('g').value,grp={};
- const x=all().filter(i=>(!g||B(i).g===g)&&q.every(t=>norm(B(i).t+' '+B(i).a).includes(t)));
+function list(){const sf=$('sf').value,by=$('by').value,q=norm($('f').value).split(' ').filter(Boolean),g=$('g').value,grp={};
+ const x=all().filter(i=>(!g||B(i).g===g)&&(!sf||(B(i).st||'N')===sf)&&q.every(t=>norm(B(i).t+' '+B(i).a).includes(t)));
  (by==='r'?x:x.sort(cmp)).forEach(i=>(grp[by==='r'?posto(where(i)):by==='l'&&B(i).l==='?'?Q:B(i)[by]||'Autore da scrivere']??=[]).push(i));
  const k=Object.keys(grp);if(by==='g')k.sort((a,b)=>GEN.indexOf(a)-GEN.indexOf(b));
- $('n').textContent=x.length===1?'1 libro':x.length+' libri';$('list').innerHTML=k.map(n=>`<h2><span>${esc(n)}</span><span>${grp[n].length}</span></h2>`+grp[n].map(i=>{const w=where(i);return`<button class="it" data-b="${esc(i)}"><u style="background:${esc(B(i).bg)}"></u><span><b>${esc(B(i).t)}</b><span class="small">${esc(B(i).a||'Tocca per completare')}</span></span><em class="small">R${w.k+1}, ${w.n+1}°</em></button>`}).join('')).join('')||'<p>Nessun libro con questi filtri.</p>'}
-$('f').oninput=$('g').onchange=$('by').onchange=list;
+ const le=all().filter(i=>B(i).st==='L').length,dl=all().filter(i=>B(i).st==='D').length;$('n').textContent=(x.length===1?'1 libro':x.length+' libri')+`. In tutto: ${le===1?'1 letto':le+' letti'}, ${dl} da leggere.`;$('list').innerHTML=k.map(n=>`<h2><span>${esc(n)}</span><span>${grp[n].length}</span></h2>`+grp[n].map(i=>{const w=where(i);return`<div class="ir"><button class="it" data-b="${esc(i)}"><u style="background:${esc(B(i).bg)}"></u><span><b>${esc(B(i).t)}</b><span class="small">${esc(B(i).a||'Tocca per completare')}</span></span><em class="small">${w.m.col.length>1?'C'+(cr(w.m,w.k).c+1)+' ':''}R${cr(w.m,w.k).r+1}, ${w.n+1}°</em></button><button class="sb" data-s="${esc(i)}" aria-label="${esc(B(i).t)}: ${STATI[B(i).st]||'non segnato'}. Tocca per cambiare"><u class="st-${B(i).st||'N'}"></u>${STATI[B(i).st]||'Segna'}</button></div>`}).join('')).join('')||'<p>Nessun libro con questi filtri.</p>'}
+$('f').oninput=$('g').onchange=$('by').onchange=$('sf').onchange=list;
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const o=B(b.dataset.s);o.st={undefined:'L',L:'D'}[o.st];if(!o.st)delete o.st;save();const y=scrollY;if($('sf').value){toast(`${o.t}: ${STATI[o.st]||'non segnato'}`)}list();scrollTo(0,y)});
 $('g').innerHTML='<option value="">Tutti i generi</option>'+GEN.map(x=>`<option>${x}</option>`).join('');$('dg').innerHTML=GEN.map(x=>`<option>${x}</option>`).join('');
 
 /* ---------- scheda ---------- */
@@ -87,10 +114,18 @@ function propose(b){ // punto consigliato per un libro nuovo
  delete st.libri[tmp];return r}
 function slots(n){const[mi,k]=$('dr').value.split('|'),m=st.mobili.find(x=>x.id===mi),x=m.rip[+k].filter(i=>i!==ed);$('dx').innerHTML='<option value="0">Primo a sinistra</option>'+x.map((i,j)=>`<option value="${j+1}">${j+2}°, dopo «${esc(B(i).t)}»</option>`).join('');$('dx').value=Math.min(n??x.length,x.length)}
 function scheda(b,w){$('dh').textContent=nuovo?'Nuovo libro':b.t;$('dt').value=b.t;$('da').value=b.a;$('dg').value=b.g;$('dl').value=b.l;$('dc').value=b.bg.length===4?'#'+[...b.bg.slice(1)].map(c=>c+c).join(''):b.bg;
- $('dr').innerHTML=st.mobili.flatMap(m=>m.rip.map((_,k)=>`<option value="${esc(m.id)}|${k}">${esc(m.nome)}, ${k+1}</option>`)).join('');$('dr').value=w.m.id+'|'+w.k;slots(w.n);
+ $('dr').innerHTML=st.mobili.flatMap(m=>m.rip.map((_,k)=>`<option value="${esc(m.id)}|${k}">${esc(m.nome)}, ${esc(cella(m,k).toLowerCase())}</option>`)).join('');$('dr').value=w.m.id+'|'+w.k;slots(w.n);
  $('dd').hidden=!!nuovo;$('dd').textContent='Togli dalla libreria';$('dd').dataset.si='';
  $('dp').textContent=nuovo?'Posizione consigliata già scelta: puoi cambiarla.':`Ora: ${posto(w)}, ${w.n+1}° da sinistra`;$('d').showModal();$('dh').scrollIntoView?.()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;nuovo=null;ed=b.dataset.b;scheda(B(ed),where(ed))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)dettagli(b.dataset.b)});
+let vd=null;const serie=i=>{const m=B(i).t.match(/^(.+?) \d+$/);return m?all().filter(j=>B(j).s===B(i).s&&B(j).t.match(/^(.+?) \d+$/)?.[1]===m[1]):[]};
+function dettagli(i){vd=i;const b=B(i),w=where(i);$('vt').textContent=b.t;$('va').textContent=b.a||'Autore da scrivere';$('vc').style.background=b.bg;
+ $('vl').innerHTML=[['Genere',b.g],['Lingua',b.l==='?'?'Da controllare':b.l],['Dove',posto(w)+lato(w)],['Posizione',`${w.n+1}° da sinistra, ${near(i)}`],['Mobile',w.m.nome],['ISBN',b.isbn||'Non inserito']].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');stato();if(!$('dv').open)$('dv').showModal();$('dv').scrollTop=0}
+function stato(){const b=B(vd),x=serie(vd);document.querySelectorAll('[data-st]').forEach(e=>e.setAttribute('aria-pressed',b.st===e.dataset.st));const mostra=!!b.st&&x.length>1&&x.some(i=>B(i).st!==b.st);$('vs').hidden=!mostra;$('vs').textContent=`Segna così tutta la serie (${x.length} volumi)`}
+function ridisegna(){const y=scrollY;view==='S'?draw():view==='E'&&list();scrollTo(0,y)}
+$('vst').onclick=e=>{const v=e.target.closest('[data-st]')?.dataset.st;if(!v)return;const b=B(vd);if(b.st===v)delete b.st;else b.st=v;save();stato();ridisegna()};
+$('vs').onclick=()=>{const v=B(vd).st,x=serie(vd);x.forEach(i=>B(i).st=v);save();stato();ridisegna();toast(`${x.length} volumi segnati: ${STATI[v]}`)};
+$('vx').onclick=()=>$('dv').close();$('vm').onclick=()=>{$('dv').close();nuovo=null;ed=vd;scheda(B(ed),where(ed))};
 $('dr').onchange=()=>slots();$('dq').onclick=()=>$('d').close();
 let toccato=false;$('dx').onchange=()=>toccato=true;$('dr').addEventListener('change',()=>toccato=true);
 const ripropone=()=>{if(!nuovo||toccato)return;const a=$('da').value.trim(),w=propose({...nuovo,t:$('dt').value.trim(),a,s:a===nuovo.a?nuovo.s:cog(a),g:$('dg').value});$('dr').value=w.m.id+'|'+w.k;slots(w.n)};
@@ -124,12 +159,14 @@ async function cerca(n){const id=++giro,E=$('esito');$('isbn').value=n;const gia
  if(!S&&!O){const ko=[a.status==='rejected'&&'SBN',b.status==='rejected'&&'Open Library'].filter(Boolean);E.innerHTML=`<div class="note"><b>${ko.length===2?'Archivi non raggiungibili':'Libro non trovato'}</b>${ko.length?'Non risponde: '+ko.join(' e ')+'. ':''}Completa a mano.</div>`;return apri({isbn:n,l:lingua(n)})}
  const debole=S&&/^(\d+|vol\b.*)/i.test(S.t);let r=S&&!(debole&&O)?{...S}:{...O,...(O&&!O.a&&S?{a:S.a,s:S.s}:{})};if(!r.a&&O?.a){r.a=O.a;r.s=O.s}
  if(/^\d+$/.test(r.t)){const fr=all().find(i=>norm(B(i).s)===norm(r.s)&&/ \d+$/.test(B(i).t));if(fr)r.t=B(fr).t.replace(/\d+$/,'')+r.t;else r.t='Volume '+r.t}
- const x={...r,isbn:n,l:lingua(n)},dop=all().find(i=>simile(B(i),x));
+ const x={...r,isbn:n,l:lingua(n)},dop=trova(x,i=>!B(i).isbn);
  if(dop){const w=where(dop);E.innerHTML=`<div class="note"><b>Forse ce l’hai già: ${esc(B(dop).t)}</b>${esc(posto(w))}, ${w.n+1}° da sinistra<div class="two" style="margin-top:8px"><button id="ds">È questo</button><button id="dn">È un altro</button></div></div>`;
   $('ds').onclick=()=>{B(dop).isbn=n;save();E.innerHTML='';toast('ISBN collegato al libro')};$('dn').onclick=()=>{E.innerHTML='';apri(x)};return}
  E.innerHTML='';apri(x)}
-function simile(b,x){if(b.isbn||!b.s||norm(b.s)!==norm(x.s))return false;const k=o=>norm(o.t).split(' ').filter(w=>!STOP.has(w)),p=k(b),q=k(x),nu=v=>v.filter(w=>/^\d+$/.test(w)).join();
- if(nu(p)!==nu(q))return false;const[c,l]=p.length<q.length?[p,q]:[q,p];return c.length>0&&c.filter(w=>l.includes(w)).length/c.length>=.8}
+const serrato=t=>norm(t).replace(/ /g,''),uguale=(b,x)=>!!b.s&&norm(b.s)===norm(x.s)&&serrato(b.t)===serrato(x.t);
+function stesso(b,x){if(uguale(b,x))return true;if(!b.s||norm(b.s)!==norm(x.s))return false;const k=o=>norm(o.t).split(' ').filter(w=>w.length===1||!STOP.has(w)),p=k(b),q=k(x),nu=v=>v.filter(w=>/^\d+$/.test(w)).join();
+ if(nu(p)!==nu(q))return false;const[c,l]=p.length<q.length?[p,q]:[q,p],testa=t=>serrato(t.split(/[:.(]/)[0]);if(c.length<2)return testa(b.t)===testa(x.t);return c.filter(w=>l.includes(w)).length/c.length>=.8}
+const trova=(x,ok)=>{const a=all().filter(i=>ok(i));return a.find(i=>uguale(B(i),x))||a.find(i=>stesso(B(i),x))||null};
 function apri(x){const o={t:'',a:'',s:'',g:Q,l:'Italiano',bg:COL[Math.floor(Math.random()*COL.length)],fg:'#ffffff',w:60,h:88,...x};
  const fr=o.a&&all().find(i=>norm(B(i).a)===norm(o.a)&&B(i).g!==Q);if(fr){const f=B(fr);o.g=f.g;o.s=f.s;o.a=f.a;if(/ \d+$/.test(f.t)){o.w=f.w;o.h=f.h;o.bg=f.bg}}
  nuovo=o;ed=null;scheda(o,propose(o))}
@@ -150,23 +187,133 @@ $('ff').onchange=async()=>{const f=$('ff').files[0];$('ff').value='';if(!f)retur
 document.addEventListener('visibilitychange',()=>document.hidden&&stopCam());
 
 /* ---------- menu ---------- */
-function menu(){$('ver').textContent=VERSIONE;$('mm').innerHTML=st.mobili.map(m=>{const n=m.rip.flat().length,v=!m.rip.at(-1).length;return`<div class="note" style="margin:0"><label>Nome<input id="nome-${esc(m.id)}" data-n="${esc(m.id)}" value="${esc(m.nome)}"></label><p class="small" style="margin:8px 0">${m.rip.length} ripiani, ${n} libri</p><div class="two"><button data-p="${esc(m.id)}">Più un ripiano</button>${v?m.rip.length>1?`<button data-t="${esc(m.id)}">Togli l’ultimo vuoto</button>`:!n&&st.mobili.length>1?`<button data-x="${esc(m.id)}">Togli mobile</button>`:'':''}</div></div>`}).join('')}
-$('mm').onchange=e=>{const i=e.target.dataset.n,v=e.target.value.trim();if(!i)return;if(v){st.mobili.find(m=>m.id===i).nome=v;save();toast('Nome salvato')}menu()};
-$('mm').onclick=e=>{const{p,t,x}=e.target.dataset,i=p||t||x;if(!i)return;const m=st.mobili.find(o=>o.id===i);if(p)m.rip.push([]);if(t)m.rip.pop();if(x){st.mobili=st.mobili.filter(o=>o!==m);if(cur===i)cur=st.mobili[0].id}if(st.old?.id===i)st.old=null;save();menu()};
-$('nm').onsubmit=e=>{e.preventDefault();st.mobili.push({id:'m'+Date.now().toString(36),nome:$('nn').value.trim(),rip:Array.from({length:+$('nr').value},()=>[])});$('nn').value='';save();menu();toast('Mobile aggiunto')};
+function menu(){$('ver').textContent=VERSIONE}
 $('esp').onclick=async()=>{const d=new Date(),n=`libreria-copia-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,f=new File([JSON.stringify(st)],n,{type:'application/json'});
  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('Copia non salvata')}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('fimp').click();
 $('fimp').onchange=async()=>{const f=$('fimp').files[0];$('fimp').value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}if(!valido(o)||!o.mobili.length)return toast('File non valido: nessuna modifica');
  $('chk').innerHTML=`<div class="note"><b>Copia con ${Object.keys(o.libri).length} libri</b>Sostituisce i ${all().length} di adesso.<div class="two" style="margin-top:8px"><button id="no">Annulla</button><button id="si" class="main">Sostituisci</button></div></div>`;
- $('no').onclick=()=>$('chk').innerHTML='';$('si').onclick=()=>{st={lotti:[],old:null,...o};cur=st.mobili[0].id;save();$('chk').innerHTML='';menu();toast('Copia ripristinata')}};
+ $('no').onclick=()=>$('chk').innerHTML='';$('si').onclick=()=>{st={lotti:[],old:null,...o};save();cur=st.mobili[0].id;$('chk').innerHTML='';menu();toast('Copia ripristinata')}};
 $('prova').onclick=async()=>{$('pres').innerHTML='<div class="note">Provo…</div>';const r=await Promise.allSettled([sbn('9788854529380'),ol('9784088847382')]);$('pres').innerHTML=['SBN (libri italiani)','Open Library'].map((n,i)=>`<div class="note"><b>${n}: ${r[i].status==='fulfilled'&&r[i].value?'funziona':'non funziona'}</b>${esc(r[i].status==='fulfilled'?r[i].value?'Letto «'+r[i].value.t+'»':'Risponde, ma senza il libro di prova':'Motivo: '+(r[i].reason?.message||'bloccato'))}</div>`).join('')};
 $('agg').onclick=async()=>{if(!navigator.onLine)return toast('Serve internet per aggiornare');toast('Aggiorno…');try{for(const k of await caches.keys())if(k.startsWith('libreria-'))await caches.delete(k);const r=await navigator.serviceWorker?.getRegistration();await r?.unregister()}catch{}location.replace(location.pathname+'?v='+Date.now())};
 
+/* ---------- foto dei ripiani (Gemini) ---------- */
+const KG='la-mia-libreria-gemini',KB='la-mia-libreria-bozza',GEM='https://generativelanguage.googleapis.com/v1beta/',MODELLI=['gemini-flash-latest','gemini-3.8-flash','gemini-3.6-flash'];
+const leggiLS=k=>{try{return localStorage.getItem(k)}catch{return null}},scriviLS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch{return false}};
+const chiave=()=>leggiLS(KG);
+function errG(r,j){const m=j?.error?.message||'';if(/api.?key/i.test(m)||r.status===401||r.status===403)return Error('Chiave non accettata. Controllala nel Menu. Google dice: '+(m||r.status).toString().slice(0,160));
+ if(r.status===429)return Error('Limite gratuito raggiunto. Riprova tra un minuto; se continua, domani.');if(r.status>=500)return Error('Gemini è sovraccarico. Riprova tra poco.');return Error('Gemini risponde: '+(m||r.status).toString().slice(0,200))}
+async function gem(path,body,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(GEM+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':chiave(),...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body),signal:c.signal}),j=await r.json().catch(()=>null);if(!r.ok){const e=errG(r,j);e.stato=r.status;throw e}return j}
+ catch(e){if(e.name==='AbortError')throw Error('Troppo tempo senza risposta. Riprova.');if(e instanceof TypeError)throw Error('Gemini non raggiungibile: controlla internet.');throw e}finally{clearTimeout(t)}}
+const consegna=piu=>`Questa è la foto di una libreria. Elenca TUTTI i libri, i manga e i fumetti visibili, uno per volume, da sinistra a destra${piu?', ripiano per ripiano dall’alto in basso':''}.
+Ignora videogiochi, film, scatole e oggetti. Leggi anche i dorsi verticali o capovolti. Non inventare: scrivi solo ciò che leggi davvero.
+Rispondi SOLO con un array JSON. Ogni libro è un oggetto piatto con questi campi:
+"r": numero del ripiano nella foto${piu?', 1 è il più in alto':', sempre 1'}
+"t": titolo come sul dorso, senza tradurlo; nelle serie aggiungi in fondo il numero del volume in cifre, es. "One Piece 113"
+"a": nome e cognome dell’autore in alfabeto latino; se sul dorso manca, scrivilo solo se sei certo, altrimenti ""
+"s": cognome dell’autore
+"g": uno tra ${GEN.filter(x=>x!==Q).map(x=>'"'+x+'"').join(', ')}
+"l": lingua dell’edizione: "Italiano", "Inglese", "Giapponese" o "Altra"
+"bg": colore del dorso, es. "#b3262d"
+"fg": colore del titolo sul dorso
+"w": larghezza del dorso in millesimi della larghezza della foto
+"h": altezza del libro da 60 a 100, dove 100 è il più alto del ripiano
+"ok": false se titolo o numero del volume non si leggono con certezza, altrimenti true
+Se un dorso è illeggibile mettilo lo stesso, con "ok": false e in "t" una descrizione breve, es. "Dorso rosso, «Vill…»".`;
+async function visione(d,testo){const body={contents:[{role:'user',parts:[{text:testo},{inline_data:{mime_type:'image/jpeg',data:d.split(',')[1]}}]}]};let j,err;for(const mo of MODELLI){try{j=await gem('models/'+mo+':generateContent',body,150000);break}catch(x){err=x;if(x.stato!==404&&!(x.stato>=500))throw x}}if(!j)throw err;const c=j.candidates?.[0];return{txt:(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join(''),fine:c?.finishReason}}
+async function riduci(f,lato=3000){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,lato/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88)}finally{URL.revokeObjectURL(u)}}
+function pulisci(txt){const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,d)=>Number.isFinite(+v)&&+v>0?Math.min(b,Math.max(a,+v)):d,out=[];
+ for(const m of txt.match(/\{[^{}]*\}/g)||[]){let o;try{o=JSON.parse(m)}catch{continue}const t=String(o.t??'').trim().slice(0,200);if(!t)continue;const a=String(o.a??'').trim().slice(0,120),ok=o.ok!==false,bg=hex(o.bg,COL[out.length%COL.length]);
+  out.push({r:Math.round(num(o.r,1,12,1)),t,a,s:String(o.s??'').trim()||cog(a),g:ok&&GEN.includes(o.g)?o.g:Q,l:['Italiano','Inglese','Giapponese','Altra'].includes(o.l)?o.l:'?',bg,fg:hex(o.fg,chiaro(bg)?'#17181a':'#ffffff'),w:Math.round(num(o.w,14,140,35)*1.512),h:Math.round(num(o.h,60,100,86)),ok})}
+ return out}
+let boz=null,foto=null,prima=null;try{boz=JSON.parse(leggiLS(KB));if(boz&&!st.mobili.some(m=>m.id===boz.m))boz=null}catch{}
+function abbina(){const usati=new Set();for(const b of boz.x)b.id=null;for(const f of[uguale,stesso])for(const b of boz.x){if(b.id)continue;const i=all().find(i=>!usati.has(i)&&f(B(i),b));if(i){b.id=i;usati.add(i)}}}
+function ripFoto(){const v=$('fr').value||cur+'|0';$('fr').innerHTML=st.mobili.flatMap(m=>m.rip.map((x,k)=>`<option value="${esc(m.id)}|${k}"></option>`)).join('');$('fr').value=v;if(!$('fr').value)$('fr').selectedIndex=0;$('nokey').hidden=!!chiave();const[i,k]=$('fr').value.split('|'),m=st.mobili.find(x=>x.id===i);
+ $('fmo').hidden=st.mobili.length<2;$('fmo').innerHTML=st.mobili.map(x=>`<button type="button" data-fm="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}</button>`).join('');$('fdi').innerHTML=disegno(m,{tap:'fc',on:[+k],num:true,h:Math.max(120,Math.max(...m.col)*48)});$('fsc').textContent=posto({m,k:+k})+(m.rip[k].length?`. Ci sono già ${m.rip[k].length} libri: i nuovi vanno in fondo a destra.`:'.')}
+$('fdi').onclick=e=>{const b=e.target.closest('[data-fc]');if(b){$('fr').value=b.dataset.fc;ripFoto()}};$('fmo').onclick=e=>{const i=e.target.dataset.fm;if(i){$('fr').value=i+'|0';ripFoto()}};
+// ripiano r della foto, contato in giù dalla casella scelta dentro la stessa colonna
+function bersaglio(m,k,r){const o=cr(m,k),y=o.r+r-1;return{c:o.c,r:y,nuovo:y>=m.col[o.c]}}
+$('scatta').onclick=()=>chiave()?$('f1').click():vaiChiave();$('scegli').onclick=()=>chiave()?$('f2').click():vaiChiave();
+function vaiChiave(){go('M');$('ksez').scrollIntoView();toast('Prima serve la chiave Gemini')}$('nokey').onclick=vaiChiave;
+$('f1').onchange=$('f2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const E=$('fes'),[m,k]=$('fr').value.split('|'),piu=$('fq').value==='p',t0=Date.now();
+ if(boz)return E.innerHTML='<div class="note"><b>Hai già una lettura da salvare</b>Salvala o scartala qui sotto, poi rifai la foto.</div>';
+ $('scatta').disabled=$('scegli').disabled=true;E.innerHTML='<div class="note"><b>Leggo i dorsi…</b><span id="sec">Può volerci anche un minuto. Lascia aperta l’app.</span></div>';const ti=setInterval(()=>{const s=$('sec');if(s)s.textContent=`${Math.round((Date.now()-t0)/1000)} secondi. Lascia aperta l’app.`},1000);
+ try{const d=await riduci(f).catch(()=>{throw Error('Foto non apribile. Prova con un’altra.')});foto=d;const{txt,fine}=await visione(d,consegna(piu)),x=pulisci(txt);if(!piu)x.forEach(b=>b.r=1);
+  if(!x.length)throw Error('Nessun libro riconosciuto. Avvicinati a un solo ripiano, con più luce.');
+  boz={m,k:+k,x,sec:Math.round((Date.now()-t0)/1000),tronca:fine==='MAX_TOKENS'};abbina();x.forEach(b=>b.si=true);prima=null;E.innerHTML='';rivedi()
+ }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`}finally{clearInterval(ti);$('scatta').disabled=$('scegli').disabled=false}};
+function rivedi(){const R=$('riv');if(!boz){R.innerHTML='';return}scriviLS(KB,JSON.stringify(boz));const mo=st.mobili.find(m=>m.id===boz.m),x=boz.x,nu=x.filter(b=>!b.id).length,du=x.filter(b=>!b.ok).length;
+ R.innerHTML=`<h2>Controlla la lettura</h2><p>${x.length} dorsi letti: ${x.length-nu} già in libreria, ${nu} nuovi, ${du} da controllare. ${boz.sec} secondi.</p>${boz.tronca?'<div class="note"><b>Elenco forse incompleto</b>La risposta è stata tagliata: meglio un ripiano per foto.</div>':''}${foto?'<img id="fim" alt="La foto appena letta">':''}`+
+ uniq(x.map(b=>b.r)).sort((a,b)=>a-b).map(r=>`<h2>${esc(mo.nome)}, ${mo.col.length>1?'colonna '+(bersaglio(mo,boz.k,r).c+1)+', ':''}ripiano ${bersaglio(mo,boz.k,r).r+1}${bersaglio(mo,boz.k,r).nuovo?' (nuovo)':''}</h2>`+x.map((b,i)=>b.r!==r?'':`<div class="ri${b.ok?'':' du'}"><input type="checkbox" id="c${i}" data-i="${i}" ${b.si?'checked':''} aria-label="Salva ${esc(b.t)}"><u style="background:${b.bg}"></u><span id="t${i}"><b>${esc(b.t)}</b><span class="small">${esc(b.a||'Autore mancante')}${b.ok?'':'. Da controllare'}${b.id&&st.libri[b.id]?'. Già in libreria'+(serrato(B(b.id).t)===serrato(b.t)?'':' come «'+esc(B(b.id).t)+'»'):''}</span></span><button data-e="${i}">Correggi</button></div>`).join('')).join('')+
+ `<p class="small" style="margin-top:12px">I libri già in libreria non si duplicano: prendono la posizione della foto. Togli la spunta a quelli da ignorare.</p><div class="two"><button id="bno">Scarta</button><button id="bsi" class="main">Salva</button></div>`;if(foto)$('fim').src=foto;
+ $('bno').onclick=()=>{const b=$('bno');if(!b.dataset.si){b.dataset.si=1;b.textContent='Sicuro? Scarta';return}boz=foto=null;scriviLS(KB,null);rivedi()};$('bsi').onclick=salvaFoto}
+$('riv').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){boz.x[i].si=e.target.checked;scriviLS(KB,JSON.stringify(boz))}});
+$('riv').addEventListener('click',e=>{const i=e.target.dataset.e;if(i==null)return;const b=boz.x[i],T=$('t'+i);
+ if(e.target.textContent==='Correggi'){T.innerHTML=`<label>Titolo<input id="et${i}"></label><label>Autore<input id="ea${i}"></label><label>Genere<select id="eg${i}">${GEN.map(g=>`<option>${g}</option>`).join('')}</select></label>${b.id?`<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="ex${i}" style="width:24px;min-height:24px;accent-color:var(--red)">Non è quello che ho già</label>`:''}`;$('et'+i).value=b.t;$('ea'+i).value=b.a;$('eg'+i).value=b.g;e.target.textContent='Fatto'}
+ else{const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q;const altri=new Set(boz.x.filter(o=>o!==b).map(o=>o.id));b.id=$('ex'+i)?.checked||b.altro?null:trova(b,j=>!altri.has(j));if($('ex'+i)?.checked)b.altro=true;const y=scrollY;raccogli(i);rivedi();scrollTo(0,y)}});
+function raccogli(no){boz.x.forEach((b,i)=>{if(i==no||!$('et'+i))return;const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q})}
+function salvaFoto(){raccogli(-1);prima=JSON.stringify(st);const mo=st.mobili.find(m=>m.id===boz.m),sel=boz.x.filter(b=>b.si);for(const b of sel){const t=bersaglio(mo,boz.k,b.r);while(mo.col[t.c]<=t.r){const z=ki(mo,t.c,mo.col[t.c]);mo.rip.splice(z,0,[]);mo.vuoti.splice(z,0,false);mo.col[t.c]++}}
+ const orig=mo.rip.map(r=>[...r]);let nuovi=0,mossi=0,n=0;const usati=new Set(),seq={};
+ for(const b of sel){let id=b.id&&st.libri[b.id]&&!usati.has(b.id)?b.id:null;if(!id){id='f'+Date.now().toString(36)+(n++).toString(36);const{t,a,s,g,l,bg,fg,w,h}=b;st.libri[id]={t,a,s,g,l,bg,fg,w,h};nuovi++}else mossi++;usati.add(id);(seq[b.r]??=[]).push(id)}
+ for(const m of st.mobili)m.rip=m.rip.map(r=>r.filter(i=>!usati.has(i)));let resto=0;
+ for(const r in seq){const k=boz.k+ +r-1;const o=orig[k]||[],p=o.findIndex(i=>usati.has(i)),q=p<0?mo.rip[k].length:o.slice(0,p).filter(i=>!usati.has(i)).length;resto+=mo.rip[k].length;mo.rip[k].splice(q,0,...seq[r])}
+ st.old=null;cur=mo.id;save();$('fr').value=mo.id+'|'+boz.k;boz=foto=null;scriviLS(KB,null);rivedi();clear();
+ $('fes').innerHTML=`<div class="note"><b>Salvato: ${nuovi} nuovi, ${mossi} già presenti</b>${resto?`${resto} libri di questi ripiani non erano tra quelli salvati: sono rimasti al loro posto.`:'Ripiani aggiornati.'}<div class="two" style="margin-top:8px"><button id="fan">Annulla</button><button id="fve">Vedi scaffale</button></div></div>`;
+ $('fan').onclick=()=>{st=JSON.parse(prima);prima=null;save();ripFoto();$('fes').innerHTML='<div class="note">Inserimento annullato.</div>'};$('fve').onclick=()=>{$('fes').innerHTML='';mode='now';go('S')};ripFoto();$('fes').scrollIntoView({block:'center'})}
+/* chiave */
+function vediChiave(){const k=chiave();$('kst').textContent=k?'Chiave salvata su questo telefono, finisce con '+k.slice(-4)+'.':'Nessuna chiave salvata.';$('kno').hidden=$('kpr').hidden=!k}
+$('kf').onsubmit=e=>{e.preventDefault();const k=$('kin').value.trim();if(!/^[\w.\-]{20,}$/.test(k))return toast('Non sembra una chiave: copiala intera');if(!scriviLS(KG,k))return toast('Chiave non salvata: memoria bloccata');$('kin').value='';$('kin').blur();$('kre').innerHTML='';vediChiave();toast('Chiave salvata')};
+$('kno').onclick=()=>{scriviLS(KG,null);$('kre').innerHTML='';vediChiave();toast('Chiave tolta')};
+$('kpr').onclick=async()=>{$('kre').innerHTML='<div class="note">Provo…</div>';try{const j=await gem('models?pageSize=1000',null,15000),f=(j.models||[]).map(m=>m.name.replace('models/','')),ok=MODELLI.find(m=>f.includes(m));$('kre').innerHTML=`<div class="note"><b>Chiave valida</b>${ok?'Modello disponibile: '+esc(ok):'Nessuno dei modelli previsti è nell’elenco.'}</div>`}catch(e){$('kre').innerHTML=`<div class="note"><b>Non funziona</b>${esc(e.message)}</div>`}};
+
+/* ---------- casa ---------- */
+function casa(){const c=st.mobili.flatMap(m=>m.rip.map((x,k)=>x.length||m.vuoti[k])),f=c.filter(Boolean).length,g={};st.mobili.forEach(m=>(g[m.stanza||'Stanza da indicare']??=[]).push(m));
+ $('cst').textContent=`${f} caselle fatte su ${c.length}. Tocca una casella per fotografarla o spostarla.`;
+ $('cl').innerHTML=Object.entries(g).map(([s,x])=>`<h2>${esc(s)}</h2>`+x.map(m=>`<div class="card"><div class="tt"><b>${esc(m.nome)}</b><button data-mod="${esc(m.id)}">Modifica</button></div>${disegno(m,{tap:'ca',h:Math.max(150,Math.max(...m.col)*56),num:true})}</div>`).join('')).join('')}
+let ck=null;$('cl').onclick=e=>{const a=e.target.closest('[data-mod]'),b=e.target.closest('[data-ca]');if(a)return editor(st.mobili.find(m=>m.id===a.dataset.mod));if(!b)return;const[i,k]=b.dataset.ca.split('|');ck={m:st.mobili.find(m=>m.id===i),k:+k,n:0};
+ const x=ck.m.rip[ck.k];$('kh').textContent=posto(ck);$('kp').textContent=x.length?`${ck.m.nome}. ${x.length} libri.`:ck.m.nome+(ck.m.vuoti[ck.k]?'. Segnata come vuota.':'. Da fotografare.');
+ $('kfo').textContent=x.length?'Fotografa di nuovo o continua':'Fotografa';$('kve').hidden=!x.length;$('kvu').hidden=!!x.length;$('kvu').textContent=ck.m.vuoti[ck.k]?'Non è vuota':'Segna come vuota';$('kmo').hidden=!x.length;
+ $('kta').innerHTML='<option value="">Scegli la casella</option>'+st.mobili.flatMap(m=>m.rip.map((r,k)=>m===ck.m&&k===ck.k?'':`<option value="${esc(m.id)}|${k}">${esc(posto({m,k}))} (${r.length||'vuota'})</option>`)).join('');$('dk').showModal()};
+$('kch').onclick=()=>$('dk').close();
+$('kfo').onclick=()=>{$('dk').close();ripFoto();$('fr').value=ck.m.id+'|'+ck.k;go('A');$('scatta').click()};
+$('kve').onclick=()=>{$('dk').close();clear();mode='now';cur=ck.m.id;go('S');vaiRip(ck.k)};
+$('kvu').onclick=()=>{ck.m.vuoti[ck.k]=!ck.m.vuoti[ck.k];save();$('dk').close();casa()};
+$('kta').onchange=()=>{const v=$('kta').value;if(!v)return;const[i,k]=v.split('|'),m=st.mobili.find(m=>m.id===i),a=ck.m.rip[ck.k];ck.m.rip[ck.k]=m.rip[k];m.rip[k]=a;st.old=null;save();$('dk').close();casa();toast(ck.m.rip[ck.k].length?'Contenuti scambiati':'Libri spostati')};
+function vaiRip(k){document.querySelector(`[data-rip="${k}"]`)?.scrollIntoView({block:'center'})}
+/* modifica del mobile: bozza a colonne */
+let be=null;
+function editor(m,nuovo){be=nuovo?{id:null,nome:nuovo.nome||'',stanza:nuovo.stanza||'',cols:nuovo.cols}:{id:m.id,nome:m.nome,stanza:m.stanza,cols:m.col.map((n,c)=>({lar:m.lar[c],rip:Array.from({length:n},(_,r)=>m.rip[ki(m,c,r)]),vuoti:Array.from({length:n},(_,r)=>m.vuoti[ki(m,c,r)])}))};
+ $('eh').textContent=be.id?'Modifica mobile':'Nuovo mobile';$('es').value=be.stanza;$('en').value=be.nome;$('eimg').hidden=!nuovo?.img;if(nuovo?.img)$('eimg').src=nuovo.img;$('enote').hidden=!nuovo?.img;$('edel').hidden=!be.id||st.mobili.length<2||be.cols.some(c=>c.rip.some(r=>r.length));$('edel').dataset.si='';$('edel').textContent='Elimina mobile';disEd();$('dm').showModal();$('dm').scrollTop=0}
+const daBozza=()=>({id:be.id||'nuovo',nome:$('en').value.trim(),stanza:$('es').value.trim(),col:be.cols.map(c=>c.rip.length),lar:be.cols.map(c=>c.lar),rip:be.cols.flatMap(c=>c.rip),vuoti:be.cols.flatMap(c=>c.vuoti)});
+function disEd(){const m=daBozza();$('edis').innerHTML=disegno(m,{h:Math.max(140,Math.max(...m.col)*38),num:true});const N=be.cols.length,ult=be.cols[N-1].rip.some(r=>r.length);
+ $('ecol').innerHTML=`<div class="st"><span>Colonne</span><button type="button" data-o="c-" ${N<2||ult?'disabled':''} aria-label="Una colonna in meno">−</button><b>${N}</b><button type="button" data-o="c+" ${N>9?'disabled':''} aria-label="Una colonna in più">+</button></div>`+be.cols.map((c,i)=>`<div class="st"><span>${N>1?'Ripiani colonna '+(i+1):'Ripiani'}</span><button type="button" data-o="r-" data-c="${i}" ${c.rip.length<2||c.rip.at(-1).length?'disabled':''} aria-label="Un ripiano in meno">−</button><b>${c.rip.length}</b><button type="button" data-o="r+" data-c="${i}" ${c.rip.length>11?'disabled':''} aria-label="Un ripiano in più">+</button></div>${N>1?`<div class="st"><span>Larghezza</span><select data-l="${i}" id="la${i}" aria-label="Larghezza colonna ${i+1}"><option value=".6">Stretta</option><option value="1">Normale</option><option value="1.6">Larga</option></select></div>`:''}`).join('');
+ be.cols.forEach((c,i)=>{const s=$('la'+i);if(s)s.value=c.lar<.8?'.6':c.lar>1.3?'1.6':'1'})}
+$('ecol').onclick=e=>{const{o,c}=e.target.dataset;if(!o)return;if(o==='c+'){const u=be.cols.at(-1);be.cols.push({lar:1,rip:u.rip.map(()=>[]),vuoti:u.rip.map(()=>false)})}if(o==='c-')be.cols.pop();if(o==='r+'){be.cols[c].rip.push([]);be.cols[c].vuoti.push(false)}if(o==='r-'){be.cols[c].rip.pop();be.cols[c].vuoti.pop()}disEd()};
+$('ecol').onchange=e=>{const i=e.target.dataset.l;if(i!=null){be.cols[i].lar=+e.target.value;disEd()}};
+$('ech').onclick=()=>$('dm').close();
+$('ef').onsubmit=e=>{e.preventDefault();const x=daBozza();x.nome||='Mobile '+(st.mobili.length+(be.id?0:1));if(be.id)Object.assign(st.mobili.find(m=>m.id===be.id),x);else{x.id='m'+Date.now().toString(36);st.mobili.push(x)}st.old=null;save();clear();$('dm').close();refresh();toast('Mobile salvato')};
+$('edel').onclick=()=>{const b=$('edel');if(!b.dataset.si){b.dataset.si=1;b.textContent='Tocca ancora per eliminare';return}st.mobili=st.mobili.filter(m=>m.id!==be.id);if(cur===be.id)cur=st.mobili[0].id;st.old=null;save();$('dm').close();refresh()};
+const colVuote=(n,r)=>Array.from({length:n},()=>({lar:1,rip:Array.from({length:r},()=>[]),vuoti:Array(r).fill(false)}));
+$('cman').onclick=()=>editor(null,{cols:colVuote(1,5)});
+$('inv').onclick=()=>editor(mob());
+/* forma da una foto */
+const FORMA=`Questa è la foto di un mobile o di una parete con libri. Descrivine solo la struttura, non i libri.
+Colonna = parte del mobile separata dalle altre da un fianco, da un montante che interrompe i ripiani, o da un mobile accostato. Se i ripiani passano continui dietro montanti sottili, è una colonna sola.
+Ripiano = ogni piano su cui si possono appoggiare libri, compresi quelli vuoti, il più basso e la cima del mobile se è usata. Conta solo ciò che vedi, non inventare parti fuori dalla foto.
+Rispondi SOLO con JSON: {"colonne":[{"ripiani":numero,"larghezza":millesimi della larghezza della foto}],"tagliato":true se il mobile continua fuori dalla foto, altrimenti false}. Colonne da sinistra a destra.`;
+$('cfo').onclick=()=>chiave()?$('f3').click():vaiChiave();
+$('f3').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const E=$('ces');$('cfo').disabled=true;E.innerHTML='<div class="note"><b>Guardo la forma del mobile…</b>Lascia aperta l’app.</div>';
+ try{const d=await riduci(f,1800).catch(()=>{throw Error('Foto non apribile. Prova con un’altra.')}),{txt}=await visione(d,FORMA);let j;try{j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}catch{}
+  const x=(Array.isArray(j?.colonne)?j.colonne:[]).slice(0,10).map(c=>({r:Math.min(12,Math.max(1,Math.round(+c?.ripiani)||1)),w:+c?.larghezza>0?+c.larghezza:0}));if(!x.length)throw Error('Forma non riconosciuta. Disegnala a mano.');
+  const md=x.reduce((a,c)=>a+c.w,0)/x.length;const cols=x.map(c=>({...colVuote(1,c.r)[0],lar:md&&c.w?(c.w/md<.8?.6:c.w/md>1.3?1.6:1):1}));E.innerHTML='';$('enote').textContent='Proposta letta dalla foto: confrontala e correggi con − e +.'+(j.tagliato===true?' Il mobile sembra continuare fuori dalla foto.':'');editor(null,{cols,img:d})
+ }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`}finally{$('cfo').disabled=false}};
+
 /* ---------- navigazione e copertina ---------- */
-function refresh(){({S:draw,E:list,A(){},M:menu})[view]()}
-function go(v){if(v!=='A')stopCam();view=v;for(const k of'SEAM')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));refresh();scrollTo(0,0)}
+sistema();save();
+
+function refresh(){({S:draw,E:list,C:casa,A(){ripFoto();if(!$('bsi'))rivedi()},M(){menu();vediChiave()}})[view]()}
+function go(v){if(v!=='A')stopCam();view=v;for(const k of'SECAM')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));refresh();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
 {const C=['#c8232d','#1f6c6c','#e3a52e','#26306b','#e9e4da','#2f9160','#dc6a2c','#8fc1e3','#7a1f33','#e48bb3','#17181a','#2680c2'];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const libro=(x,y,w,h,c)=>{const d=c==='#e9e4da'||c==='#8fc1e3'||c==='#e3a52e'?'#17181a':'#fff',k=Math.floor(rnd()*4);return`<g transform="translate(${x} ${y-h})"><rect width="${w}" height="${h}" rx="2" fill="${c}"/><rect width="${w*.16}" height="${h}" rx="2" fill="#fff" opacity=".2"/><rect x="${w*.84}" width="${w*.16}" height="${h}" fill="#000" opacity=".16"/>${k===0?`<path d="M0 ${h*.14}h${w}M0 ${h*.18}h${w}M0 ${h*.84}h${w}" stroke="${d}" stroke-width="1.6" opacity=".8"/>`:k===1?`<rect x="${w*.24}" y="${h*.16}" width="${w*.52}" height="${h*.44}" rx="1" fill="${d}" opacity=".85"/>`:k===2?`<circle cx="${w/2}" cy="${h*.8}" r="${w*.22}" fill="${d}" opacity=".85"/><rect x="${w*.4}" y="${h*.14}" width="${w*.2}" height="${h*.48}" fill="${d}" opacity=".6"/>`:`<rect x="${w*.38}" y="${h*.12}" width="${w*.24}" height="${h*.7}" rx="1" fill="${d}" opacity=".75"/>`}</g>`};
