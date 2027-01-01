@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.4.3
+Versione 2.4.5
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -51,8 +51,16 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - `m.col` ripiani per colonna, `m.lar` larghezze, `m.vuoti` caselle segnate vuote, `m.stanza`
 - `sistema()` completa i dati delle versioni vecchie
 
+## Protezione dei dati
+
+- `ripara()` controlla i dati all'avvio e nelle copie; `guasto` blocca `save()` finché non si sceglie come recuperare
+- Copia d'emergenza: IndexedDB `la-mia-libreria-emergenza`, chiave `ultima`, scritta all'avvio e quando l'app va in secondo piano (senza immagini)
+- `la-mia-libreria-copia`: data dell'ultima copia di sicurezza e rinvio del promemoria
+
 ## Versioni
 
+- 2.4.5: Elenco veloce con tanti libri: righe disegnate a blocchi scorrendo (`RIGHE`, `altreRighe`), ordinamento più rapido
+- 2.4.4: dati rovinati o spariti non più sovrascritti, con recupero; "Annulla" della foto chiede conferma se ci sono modifiche successive; promemoria della copia di sicurezza; ISBN a 10 cifre controllato; copie ripristinate verificate
 - 2.4.3: solo misura, nessuna correzione. Registro di tocchi, tastiera, finestre e fermi del programma (`diag.js`), Menu → "Invia diagnosi"
 - 2.4.2: Elenco prima di Scaffale nella barra e prima pagina dopo la copertina
 - 2.4.1: righe di Gemini lette campo per campo anche se ne manca uno (`rigaLibro`); libri salvati male riconosciuti e sistemati rifacendo la foto (`rovinato`); correzione a pagina intera con testo conservato (`la-mia-libreria-testo`); schermo rimisurato dopo la tastiera; tolto il bordo rosso della scheda
