@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 1.5.0
+Versione 1.8.2
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -24,9 +24,9 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Archivi ISBN
 
-- SBN: `opac.sbn.it/opacmobilegw/search.json?isbn=`
+- Google Libri: `www.google.com/books/feeds/volumes`, senza chiave, letto come script in un iframe isolato (servizio vecchio: può chiudere)
+- SBN non usato: dal sito dell'app le richieste sono bloccate (verificato il 2027-01-01)
 - Open Library: `openlibrary.org/api/books`
-- Google Books non usato: senza chiave rifiuta le richieste
 
 ## Foto dei ripiani
 
@@ -42,6 +42,12 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 1.8.2: swipe con Sposta ed Elimina in entrambi gli elenchi, scelta del ripiano sul disegno, trattini bassi tolti dai titoli salvati (una volta, `st.tb`)
+- 1.8.1: barra in basso fuori dallo scorrimento (su iPhone restava a metà schermo), scorre solo `main`; niente trattini bassi nei titoli letti dalle foto
+- 1.8.0: Elenco di un ripiano con trascinamento, swipe per eliminare, aggiunta nel ripiano scelto da foto, codice o a mano
+- 1.7.0: "Trova" a tutto schermo, solo il libro cercato a colori (consegnata insieme alla 1.8.0)
+- 1.6.1: Google Libri al posto di SBN, che blocca le richieste dall'app; genere proposto, serie riconosciute
+- 1.6.0: non letto come stato iniziale, voto da 0 a 5 con mezze stelle (campo `v`, assente = senza voto), filtro e ordine per voto
 - 1.5.0: Casa con "Disegno", "Riempi" e "Svuota" separati, ridisegno da foto, aggiungi o sostituisci, casella successiva, svuotamento annullabile (`la-mia-libreria-annulla`)
 - 1.4.0: lettura foto a pezzi, libri contati in diretta, modelli veloci con poco ragionamento, cambio modello se Google non risponde, letture interrotte conservate
 - 1.3.2: avviso a fine lettura da ogni pagina, pallino su Aggiungi, "Forse doppione", illeggibili ripetuti non spuntati
