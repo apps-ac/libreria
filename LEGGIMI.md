@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.4.2
+Versione 2.4.3
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -9,6 +9,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - `index.html`: pagine e stile
 - `app.js`: logica, `VERSIONE`
 - `altro.js`: generi, copertine, ritaglio dei dorsi, conferma della foto, consigli
+- `diag.js`: registro per i blocchi su iPhone, da togliere quando la causa è trovata
 - `libri.js`: libri letti dalle foto, un lotto per foto
 - `sw.js`: uso offline, `CACHE` con la versione
 - `lettore/`: lettore di codici a barre (zxing-wasm, MIT)
@@ -52,6 +53,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.4.3: solo misura, nessuna correzione. Registro di tocchi, tastiera, finestre e fermi del programma (`diag.js`), Menu → "Invia diagnosi"
 - 2.4.2: Elenco prima di Scaffale nella barra e prima pagina dopo la copertina
 - 2.4.1: righe di Gemini lette campo per campo anche se ne manca uno (`rigaLibro`); libri salvati male riconosciuti e sistemati rifacendo la foto (`rovinato`); correzione a pagina intera con testo conservato (`la-mia-libreria-testo`); schermo rimisurato dopo la tastiera; tolto il bordo rosso della scheda
 - 2.4.0: gruppo "Letterature" (21 paesi) tra i generi, secondo il paese dell'autore; assegnate una volta agli autori noti (`AUT`, `st.lt`), le altre con "Proponi i generi" (`gl` = letteratura già controllata). Non per manga, fumetti e saggi
