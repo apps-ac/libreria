@@ -194,13 +194,25 @@ motivo: una frase breve in italiano, massimo 15 parole, dando del tu
 da: il titolo del libro posseduto da cui nasce il consiglio, copiato dall’elenco, oppure vuoto`}}
 function leggiC(txt){const out=[];for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<6||!c[0]||!c[1]||/^titolo$/i.test(c[0]))continue;const g=c[3].split(',').map(n=>GEN[n.trim()-1]).filter(Boolean),bg=COL[(c[0].length+out.length)%COL.length],o=setG({t:stile(c[0].slice(0,160),c[4]==='E'),a:c[1].slice(0,100),s:c[2]||cog(c[1]),l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[c[4]]||'?',m:c[5].slice(0,200),bg,fg:chiaro(bg)?'#17181a':'#ffffff',ok:null},g),p=c[6]&&all().find(i=>serrato(B(i).t)===serrato(c[6]));if(p)o.p=B(p).t;
   if(trova(o,()=>true)||[...st.no,...st.des,...out].some(z=>uguale(z,o)||stesso(z,o)))continue;const au=$('gau').value,ce=all().some(i=>B(i).s&&norm(B(i).s)===norm(o.s));if(au==='n'&&ce||au==='g'&&!ce||gcf.length&&!gcf.some(x=>gen(o).includes(x)))continue;out.push(o)}return out.slice(0,8)}
-async function verifica(c){const cg=norm(c.s),va=(t,a)=>{const x=serrato(t),y=serrato(c.t);return x&&(x.startsWith(y)||y.startsWith(x)&&x.length>=y.length*.6)&&norm(a).split(' ').includes(cg.split(' ').at(-1))};let ko=0;
- try{const v=voci(await gscript(`${qTit(c.t)} ${qAut(c)}`.trim(),10)).filter(y=>va(y.t,y.a)),y=v.find(y=>y.c&&y.l===c.l)||v.find(y=>y.c)||v[0];if(y){if(y.c)c.cop=y.c;c.ok='Google Libri';return}}catch{ko++}
- try{const q=new URLSearchParams({title:c.t,author:c.s,fields:'title,author_name,cover_i',limit:'5'}),r=await get('https://openlibrary.org/search.json?'+q),y=(r.docs||[]).find(y=>va(y.title||'',(y.author_name||[]).join(' ')));if(y){if(y.cover_i>0)c.cop='o:'+y.cover_i;c.ok='Open Library';return}}catch{ko++}
- c.ok=false}
+// titolo per i confronti: via "Vol." davanti al numero e "New Edition"/"Nuova ediz.", 01 diventa 1
+const titV=t=>norm(t).replace(/\b(?:new|nuova) (?:edition|edizione|ediz|ed)\b/g,' ').replace(/\b(?:volume|vol|band|tome|tomo|numero|n) (?=\d)/g,' ').split(' ').filter(Boolean).map(w=>/^\d+$/.test(w)?String(+w):w);
+const numV=p=>p.length>1&&/^\d{1,3}$/.test(p.at(-1))?p.at(-1):'';
+// 0 altro libro, 1 stesso libro ma volume diverso o ignoto (niente copertina), 2 titolo simile, 3 titolo uguale
+function pariT(t,vo){const x=titV(t),y=titV(vo),n=Math.min(x.length,y.length),d=w=>/^\d+$/.test(w||'');if(!n)return 0;
+ if(x.join('')===y.join(''))return 3;if(x.slice(0,n).join(' ')!==y.slice(0,n).join(' '))return 0;
+ if(x.length>n)return d(x[n])?(numV(y)||x[n]!=='1'||d(x[n+1])?numV(y)?0:1:2):2;
+ return x.join('').length<y.join('').length*.6?0:numV(y)?1:2}
+async function verifica(c){const cg=norm(c.s).split(' ').at(-1),au=a=>norm(a).split(' ').includes(cg),y=titV(c.t),nu=numV(y);
+ const google=async q=>{const v=voci(await gscript(q,20)).map(z=>({...z,p:au(z.a)?pariT(z.t,c.t):0})).filter(z=>z.p);if(v.length)c.ok='Google Libri';const k=v.filter(z=>z.c&&z.p>1).sort((a,b)=>b.p-a.p||(b.l===c.l)-(a.l===c.l))[0];if(k)c.cop=k.c};
+ const open=async()=>{const q=new URLSearchParams({title:y.join(' '),author:c.s,fields:'title,author_name,author_alternative_name,cover_i',limit:'10'}),r=await get('https://openlibrary.org/search.json?'+q);
+  // titolo in altra scrittura (manga): l'archivio ha già abbinato il titolo, qui si controlla il volume
+  const v=(r.docs||[]).map(d=>{const t=d.title||'',n=norm(t);return{k:d.cover_i,p:!au([...(d.author_name||[]),...(d.author_alternative_name||[])].join(' '))?0:n&&!/[a-z]/.test(n)&&/\p{L}/u.test(n)?+(!/\d\s*[-–~]\s*\d/.test(t)&&(numV(titV(t))||'1')===(nu||'1'))*2:pariT(t,c.t)}}).filter(z=>z.p);
+  if(v.length)c.ok||='Open Library';const k=v.filter(z=>z.k>0&&z.p>1).sort((a,b)=>b.p-a.p)[0];if(k)c.cop='o:'+k.k};
+ for(const f of[()=>google(`${qTit(y.join(' '))} ${qAut(c)}`.trim()),()=>google(`${y.join(' ')} ${norm(c.s)}`.trim()),open]){if(c.cop)break;try{await f()}catch{}}
+ c.ok||=false}
 $('gva').onclick=async()=>{if(!chiave())return vaiChiave();if(gcA)return;gcA=true;const E=$('ges');$('gva').disabled=true;const{testo,nota}=chiediC();E.innerHTML=`<div class="note"><b>Cerco consigli…</b>${esc(nota)||'Ci vuole un momento.'}</div>`;
  try{const{txt}=await visione(null,testo),x=leggiC(txt);if(!x.length)throw Error('Nessun consiglio con questi filtri. Allargali e riprova.');st.con=x;save();E.innerHTML=(nota?`<div class="note">${esc(nota)}</div>`:'');if(view==='G')consigli();else toast('Consigli pronti. Tocca per vederli',()=>{gm_='s';go('G')});
-  const rid=()=>{if(view==='G'&&st.con===x){const y=SC.scrollTop;consigli();SC.scrollTo(0,y)}};await Promise.all([0,1,2].map(async k=>{for(let i=k;i<x.length;i+=3){await verifica(x[i]);rid()}}));save()
+  const rid=()=>{if(view==='G'&&st.con.some(c=>x.includes(c))){const y=SC.scrollTop;consigli();SC.scrollTo(0,y)}};await Promise.all([0,1,2].map(async k=>{for(let i=k;i<x.length;i+=3){await verifica(x[i]);rid()}}));st.con.sort((a,b)=>!a.ok-!b.ok);rid();save()
  }catch(e){E.innerHTML=`<div class="note"><b>Nessun consiglio</b>${esc(e.message)}</div>`}finally{gcA=false;$('gva').disabled=false}};
 
 /* ---------- avvio ---------- */

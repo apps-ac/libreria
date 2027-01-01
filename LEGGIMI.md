@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.4.6
+Versione 2.4.7
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -66,6 +66,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.4.7: Consigli: copertine trovate anche con "Vol." o "New Edition" nel titolo, numero del volume sempre uguale, ricerca continuata se manca la copertina; titoli non trovati in fondo
 - 2.4.6: bloccato il codice estraneo e limitati i siti contattabili; ricerca Google Libri in una pagina isolata a parte
 - 2.4.5: Elenco veloce con tanti libri: righe disegnate a blocchi scorrendo (`RIGHE`, `altreRighe`), ordinamento più rapido
 - 2.4.4: dati rovinati o spariti non più sovrascritti, con recupero; "Annulla" della foto chiede conferma se ci sono modifiche successive; promemoria della copia di sicurezza; ISBN a 10 cifre controllato; copie ripristinate verificate
