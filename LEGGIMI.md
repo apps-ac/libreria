@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.5.0
+Versione 2.5.1
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -66,6 +66,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.5.1: comodino con un solo libro in piedi, a caso tra quelli in lettura
 - 2.5.0: copertina nuova: comodino con i libri in lettura (copertina) e alcuni non letti distesi (dorso fotografato, altrimenti colore e titolo), diversi a ogni apertura; un tocco ovunque entra. Quella di prima resta in `copScaffali()`: per tornare indietro `COPERTINA='scaffali'` in `app.js`
 - 2.4.7: Consigli: copertine trovate anche con "Vol." o "New Edition" nel titolo, numero del volume sempre uguale, ricerca continuata se manca la copertina; titoli non trovati in fondo
 - 2.4.6: bloccato il codice estraneo e limitati i siti contattabili; ricerca Google Libri in una pagina isolata a parte
