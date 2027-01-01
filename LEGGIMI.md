@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 1.8.2
+Versione 1.9.0
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -42,6 +42,8 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 1.9.0: stato "In lettura" (`st`: `I`) nella scheda, in elenco e nei filtri
+- 1.8.3: "Sistema i titoli" in maiuscolo con Gemini e conferma (`tk` = titolo già controllato); libri nuovi già nello stile giusto
 - 1.8.2: swipe con Sposta ed Elimina in entrambi gli elenchi, scelta del ripiano sul disegno, trattini bassi tolti dai titoli salvati (una volta, `st.tb`)
 - 1.8.1: barra in basso fuori dallo scorrimento (su iPhone restava a metà schermo), scorre solo `main`; niente trattini bassi nei titoli letti dalle foto
 - 1.8.0: Elenco di un ripiano con trascinamento, swipe per eliminare, aggiunta nel ripiano scelto da foto, codice o a mano

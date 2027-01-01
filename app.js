@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='1.8.2',KEY='la-mia-libreria-v1';
+const VERSIONE='1.9.0',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),SC=document.querySelector('main'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GEN=['Narrativa','Classici','Saggi, viaggi e sport','Ragazzi','Fantasy','Horror','Gialli e thriller','Fantascienza','Poesia e teatro','Arte e cucina','Fumetti',M,Q];
 const COL=['#b3262d','#1f6c6c','#dba63c','#3a3a8c','#2f9160','#dc6a2c','#2680c2','#6f2a24','#a82a78','#3e5a54'];
@@ -60,7 +60,7 @@ function suggest(){ // caselle coinvolte: con libri o segnate vuote; le altre no
 function label(x){if(mode==='now')return'';const y=x.filter(i=>B(i).g!==Q);if(!y.length)return'';if(crit==='genere'||y.every(i=>B(i).g===M))return uniq(y.map(i=>B(i).g)).join(', ');if(crit==='lingua')return uniq(y.map(i=>B(i).l)).join(', poi ');return'da '+B(y[0]).s+' a '+B(y.at(-1)).s}
 
 /* ---------- scaffale ---------- */
-const STATI={L:'Letto',D:'Da leggere'},GIUD=['Non mi è piaciuto per niente','Pessimo','Brutto','Deludente','Così così','Discreto','Buono','Più che buono','Molto bello','Bellissimo','Tra i miei preferiti'];
+const STATI={L:'Letto',I:'In lettura',D:'Da leggere'},iniz=b=>b.st==='L'||b.st==='I',GIUD=['Non mi è piaciuto per niente','Pessimo','Brutto','Deludente','Così così','Discreto','Buono','Più che buono','Molto bello','Bellissimo','Tra i miei preferiti'];
 const haV=b=>typeof b.v==='number',nst=v=>v===1?'1 stella':String(v).replace('.',',')+' stelle';
 const STP='M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z';let uid=0;
 const stelle=v=>[0,1,2,3,4].map(i=>{const f=Math.max(0,Math.min(1,(v||0)-i)),c='sc'+(uid++);return`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STP}" fill="none" stroke="#a9abb0" stroke-width="1.3"/>${f?`<clipPath id="${c}"><rect width="${f*24}" height="24"/></clipPath><path d="${STP}" fill="#f0a020" stroke="#b87310" stroke-width="1.3" clip-path="url(#${c})"/>`:''}</svg>`}).join('');
@@ -104,12 +104,12 @@ $('undo').onclick=()=>{st.old.forEach(o=>{const m=st.mobili.find(x=>x.id===o.id)
 /* ---------- elenco ---------- */
 const okVoto=(b,f)=>!f||(f==='S'?b.st==='L'&&!haV(b):haV(b)&&(f==='5'?b.v===5:f==='4'?b.v>=4:f==='3'?b.v>=3&&b.v<4:b.v<3));
 function list(){const sf=$('sf').value,by=$('by').value,q=norm($('f').value).split(' ').filter(Boolean),g=$('g').value,grp={};
- const x=all().filter(i=>(!g||B(i).g===g)&&(!sf||(sf==='N'?B(i).st!=='L':B(i).st===sf))&&okVoto(B(i),$('sv').value)&&q.every(t=>norm(B(i).t+' '+B(i).a).includes(t)));
+ const x=all().filter(i=>(!g||B(i).g===g)&&(!sf||(sf==='N'?!iniz(B(i)):B(i).st===sf))&&okVoto(B(i),$('sv').value)&&q.every(t=>norm(B(i).t+' '+B(i).a).includes(t)));
  (by==='r'?x:x.sort(cmp)).forEach(i=>(grp[by==='r'?posto(where(i)):by==='v'?(haV(B(i))?nst(B(i).v):'Senza voto'):by==='l'&&B(i).l==='?'?Q:B(i)[by]||'Autore da scrivere']??=[]).push(i));
  const k=Object.keys(grp);if(by==='g')k.sort((a,b)=>GEN.indexOf(a)-GEN.indexOf(b));if(by==='v'){const p=n=>haV(B(grp[n][0]))?B(grp[n][0]).v:-1;k.sort((a,b)=>p(b)-p(a))}
- const tu=all(),le=tu.filter(i=>B(i).st==='L').length,vo=tu.filter(i=>haV(B(i))).length;$('n').textContent=(x.length===1?'1 libro':x.length+' libri')+`. In tutto: ${le===1?'1 letto':le+' letti'}, ${tu.length-le} non letti, ${vo===1?'1 votato':vo+' votati'}.`;$('list').innerHTML=k.map(n=>`<h2><span>${esc(n)}</span><span>${grp[n].length}</span></h2>`+grp[n].map(i=>{const w=where(i);return`<div class="rr" data-r="${esc(i)}"><div class="rs ir"><button class="it" data-b="${esc(i)}"><u style="background:${esc(B(i).bg)}"></u><span><b>${esc(B(i).t)}</b><span class="small">${esc(B(i).a||'Tocca per completare')}</span></span><em class="small">${w.m.col.length>1?'C'+(cr(w.m,w.k).c+1)+' ':''}R${cr(w.m,w.k).r+1}, ${w.n+1}°</em></button><button class="sb" data-s="${esc(i)}" aria-label="${esc(B(i).t)}: ${haV(B(i))?nst(B(i).v)+'. Tocca per la scheda':(STATI[B(i).st]||'Non letto')+'. Tocca per cambiare'}">${haV(B(i))?`<span class="ms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STP}" fill="#f0a020" stroke="#b87310" stroke-width="1.3"/></svg>${String(B(i).v).replace('.',',')}</span>Letto`:`<u class="st-${B(i).st||'N'}"></u>${STATI[B(i).st]||'Non letto'}`}</button></div></div>`}).join('')).join('')||'<p>Nessun libro con questi filtri.</p>'}
+ const tu=all(),le=tu.filter(i=>B(i).st==='L').length,vo=tu.filter(i=>haV(B(i))).length,il=tu.filter(i=>B(i).st==='I').length;$('n').textContent=(x.length===1?'1 libro':x.length+' libri')+`. In tutto: ${le===1?'1 letto':le+' letti'}, ${il} in lettura, ${tu.length-le-il} non letti, ${vo===1?'1 votato':vo+' votati'}.`;$('list').innerHTML=k.map(n=>`<h2><span>${esc(n)}</span><span>${grp[n].length}</span></h2>`+grp[n].map(i=>{const w=where(i);return`<div class="rr" data-r="${esc(i)}"><div class="rs ir"><button class="it" data-b="${esc(i)}"><u style="background:${esc(B(i).bg)}"></u><span><b>${esc(B(i).t)}</b><span class="small">${esc(B(i).a||'Tocca per completare')}</span></span><em class="small">${w.m.col.length>1?'C'+(cr(w.m,w.k).c+1)+' ':''}R${cr(w.m,w.k).r+1}, ${w.n+1}°</em></button><button class="sb" data-s="${esc(i)}" aria-label="${esc(B(i).t)}: ${haV(B(i))?nst(B(i).v)+'. Tocca per la scheda':(STATI[B(i).st]||'Non letto')+'. Tocca per cambiare'}">${haV(B(i))?`<span class="ms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STP}" fill="#f0a020" stroke="#b87310" stroke-width="1.3"/></svg>${String(B(i).v).replace('.',',')}</span>${STATI[B(i).st]||'Letto'}`:`<u class="st-${B(i).st||'N'}"></u>${STATI[B(i).st]||'Non letto'}`}</button></div></div>`}).join('')).join('')||'<p>Nessun libro con questi filtri.</p>'}
 $('f').oninput=$('g').onchange=$('by').onchange=$('sf').onchange=$('sv').onchange=list;
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const o=B(b.dataset.s);if(haV(o))return dettagli(b.dataset.s);o.st={undefined:'L',L:'D'}[o.st];if(!o.st)delete o.st;save();const y=SC.scrollTop;if($('sf').value||$('sv').value)toast(`${o.t}: ${STATI[o.st]||'Non letto'}`);list();SC.scrollTo(0,y)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const o=B(b.dataset.s);if(haV(o))return dettagli(b.dataset.s);o.st={undefined:'I',I:'L',L:'D'}[o.st];if(!o.st)delete o.st;save();const y=SC.scrollTop;if($('sf').value||$('sv').value)toast(`${o.t}: ${STATI[o.st]||'Non letto'}`);list();SC.scrollTo(0,y)});
 $('g').innerHTML='<option value="">Tutti i generi</option>'+GEN.map(x=>`<option>${x}</option>`).join('');$('dg').innerHTML=GEN.map(x=>`<option>${x}</option>`).join('');
 
 /* ---------- scheda ---------- */
@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)
 let vd=null;const serie=i=>{const m=B(i).t.match(/^(.+?) \d+$/);return m?all().filter(j=>B(j).s===B(i).s&&B(j).t.match(/^(.+?) \d+$/)?.[1]===m[1]):[]};
 function dettagli(i){vd=i;const b=B(i),w=where(i);$('vt').textContent=b.t;$('va').textContent=b.a||'Autore da scrivere';$('vc').style.background=b.bg;
  $('vl').innerHTML=[['Genere',b.g],['Lingua',b.l==='?'?'Da controllare':b.l],['Dove',posto(w)+lato(w)],['Posizione',`${w.n+1}° da sinistra, ${near(i)}`],['Mobile',w.m.nome],['ISBN',b.isbn||'Non inserito']].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');stato();if(!$('dv').open)$('dv').showModal();$('dv').scrollTop=0}
-function stato(){const b=B(vd),x=serie(vd).filter(i=>b.st==='L'||!haV(B(i)));document.querySelectorAll('[data-st]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.st==='N'?b.st!=='L':b.st===e.dataset.st));$('vdl').hidden=b.st==='L';const mostra=!!b.st&&x.length>1&&x.some(i=>B(i).st!==b.st);$('vs').hidden=!mostra;$('vs').textContent=`Segna «${STATI[b.st]||''}» tutta la serie (${x.length} volumi)`;voto()}
+function stato(){const b=B(vd),x=serie(vd).filter(i=>b.st==='L'||!haV(B(i)));document.querySelectorAll('[data-st]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.st==='N'?!iniz(b):b.st===e.dataset.st));$('vdl').hidden=iniz(b);const mostra=!!b.st&&b.st!=='I'&&x.length>1&&x.some(i=>B(i).st!==b.st);$('vs').hidden=!mostra;$('vs').textContent=`Segna «${STATI[b.st]||''}» tutta la serie (${x.length} volumi)`;voto()}
 function voto(){const b=B(vd),V=$('vv');V.innerHTML=stelle(b.v);V.setAttribute('aria-valuenow',b.v??0);V.setAttribute('aria-valuetext',haV(b)?nst(b.v):'Senza voto');$('vg').textContent=haV(b)?`${nst(b.v)}: ${GIUD[b.v*2].toLowerCase()}`:b.st==='L'?'Letto, senza voto':'Senza voto. Se voti, diventa letto.';$('vno').hidden=!haV(b)}
 function ridisegna(){const y=SC.scrollTop;view==='S'?draw():view==='E'&&elenco();SC.scrollTo(0,y)}
 function vota(v){const b=B(vd);if(v==null)delete b.v;else{b.v=v;b.st='L'}save();stato();ridisegna()}
@@ -138,7 +138,7 @@ function vota(v){const b=B(vd);if(v==null)delete b.v;else{b.v=v;b.st='L'}save();
  V.onkeydown=e=>{const d={ArrowRight:.5,ArrowUp:.5,ArrowLeft:-.5,ArrowDown:-.5}[e.key];if(d){e.preventDefault();vota(Math.min(5,Math.max(0,(B(vd).v||0)+d)))}}}
 $('vze').onclick=()=>vota(0);$('vno').onclick=()=>vota(null);
 $('vst').onclick=$('vdl').onclick=e=>{const v=e.target.closest('[data-st]')?.dataset.st;if(!v)return;const id=vd,b=B(id);
- if(v==='L')b.st='L';else if(v==='D'){if(b.st==='D')delete b.st;else b.st='D'}else if(b.st==='L'){const pv=b.v;delete b.st;delete b.v;if(pv!=null)toast('Voto tolto. Tocca qui per rimetterlo',()=>{const o=B(id);if(o){o.v=pv;o.st='L';save();if($('dv').open)stato();ridisegna()}})}
+ if(v==='L'||v==='I')b.st=v;else if(v==='D'){if(b.st==='D')delete b.st;else b.st='D'}else if(iniz(b)){const pv=b.v,ps=b.st;delete b.st;delete b.v;if(pv!=null)toast('Voto tolto. Tocca qui per rimetterlo',()=>{const o=B(id);if(o){o.v=pv;o.st=ps;save();if($('dv').open)stato();ridisegna()}})}
  save();stato();ridisegna()};
 $('vs').onclick=()=>{const v=B(vd).st,x=serie(vd).filter(i=>v==='L'||!haV(B(i)));x.forEach(i=>B(i).st=v);save();stato();ridisegna();toast(`${x.length} volumi segnati: ${STATI[v]}`)};
 $('vsp').onclick=()=>apriSposta(vd);
@@ -183,7 +183,8 @@ async function cerca(n){const id=++giro,E=$('esito');$('isbn').value=n;const gia
  // stesso autore già in libreria, anche con nome e cognome invertiti
  const pa=x=>norm(x).split(' ').sort().join(' '),fr=r.a&&all().filter(i=>pa(B(i).a)===pa(r.a));if(fr?.length){const f=B(fr[0]);r.a=f.a;r.s=f.s}
  if((S?.fum||/manga/i.test(fr?.[0]&&B(fr[0]).g||''))&&!/\d+$/.test(r.t)){if(O&&/\d+$/.test(O.t))r.t=O.t;else{const se=(fr||[]).map(i=>B(i).t.match(/^(.+?) \d+$/)?.[1]).find(t=>t&&serrato(r.t).startsWith(serrato(t)));if(se)r.t=se;avviso='Se fa parte di una serie, aggiungi il numero del volume in fondo al titolo.'}}
- const x={...r,isbn:n,l:lingua(n),avviso},dop=avviso?null:trova(x,i=>!B(i).isbn);delete x.fum;
+ if(gridato(r.t)){r.t=stile(r.t,lingua(n)==='Inglese');avviso=(avviso+' Il titolo era in maiuscolo: controlla i nomi propri.').trim()}
+ const x={...r,isbn:n,l:lingua(n),avviso},dop=/serie/.test(avviso)?null:trova(x,i=>!B(i).isbn);delete x.fum;
  if(dop)return doppio(dop,x,E,false);
  E.innerHTML='';apri(x)}
 const serrato=t=>norm(t).replace(/ /g,''),uguale=(b,x)=>!!b.s&&norm(b.s)===norm(x.s)&&serrato(b.t)===serrato(x.t);
@@ -238,7 +239,7 @@ Ignora videogiochi, film, scatole e oggetti. Leggi anche i dorsi verticali o cap
 Rispondi SOLO con una riga per libro, senza intestazione né commenti, con 9 campi separati da |
 ripiano|titolo|autore|cognome|genere|lingua|colore|larghezza|certo
 ripiano: numero del ripiano nella foto${piu?', 1 è il più in alto':', sempre 1'}
-titolo: come sul dorso, senza tradurlo; nelle serie aggiungi in fondo il numero del volume in cifre, es. One Piece 113
+titolo: come sul dorso, senza tradurlo, ma mai tutto in maiuscolo. In italiano maiuscola solo alla prima parola e ai nomi propri (Il nome della rosa), in inglese anche alle parole importanti (Into the Blue), le serie come nell’edizione (One Piece 113); nelle serie aggiungi in fondo il numero del volume in cifre, es. One Piece 113
 autore: nome e cognome in alfabeto latino; se sul dorso manca, scrivilo solo se sei certo, altrimenti lascia vuoto
 cognome: solo il cognome dell’autore
 genere: il numero, tra ${GEN.filter(x=>x!==Q).map((x,i)=>(i+1)+' '+x).join(', ')}
@@ -259,7 +260,7 @@ async function flussoG(mo,liv,body,su){const c=new AbortController();let t,motiv
   return{txt,fine:fine||'INTERROTTA'}
  }catch(e){if(txt.includes('\n')&&!e.stato)return{txt:txt.slice(0,txt.lastIndexOf('\n')+1),fine:'INTERROTTA'};
   if(motivo==='tempo'||e.name==='AbortError'){const x=Error('Google non risponde');x.lento=true;throw x}if(e instanceof TypeError)throw Error('Collegamento caduto: controlla internet e riprova.');throw e}finally{clearTimeout(t)}}
-async function visione(d,testo,{prec=false,su=()=>{},cambio=()=>{}}={}){const body={contents:[{role:'user',parts:[{text:testo},{inline_data:{mime_type:'image/jpeg',data:d.split(',')[1]}}]}]},t0=Date.now();let err,blocco;
+async function visione(d,testo,{prec=false,su=()=>{},cambio=()=>{}}={}){const body={contents:[{role:'user',parts:[{text:testo},...(d?[{inline_data:{mime_type:'image/jpeg',data:d.split(',')[1]}}]:[])]}]},t0=Date.now();let err,blocco;
  try{blocco=await navigator.wakeLock?.request('screen')}catch{}
  try{let n=0;for(const[mo,liv]of prec?PRECISI:VELOCI){if(n++)cambio(n);try{let x;try{x=await flussoG(mo,liv,body,su)}catch(e){if(e.stato!==400||/chiave/i.test(e.message))throw e;x=await flussoG(mo,'',body,su)}
     if(x.txt.trim())return{...x,mo};err=Error(x.fine==='BLOCCO'||x.fine==='SAFETY'?'Google ha bloccato questa foto. Prova con un’altra.':'Risposta vuota da Google. Riprova.')}
@@ -268,7 +269,7 @@ async function visione(d,testo,{prec=false,su=()=>{},cambio=()=>{}}={}){const bo
  finally{blocco?.release?.().catch(()=>{})}}
 async function riduci(f,lato=2200){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,lato/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(u)}}
 function pulisci(txt){const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,d)=>Number.isFinite(+v)&&+v>0?Math.min(b,Math.max(a,+v)):d,out=[];
- const vg=GEN.filter(x=>x!==Q);for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<9||!/^\d+$/.test(c[0]))continue;const n=c.length,[g,lg,bg0,w,ok]=c.slice(n-5),t=c.slice(1,n-7).join(' ').replace(/\s*_+\s*/g,': ').slice(0,200);if(!t)continue;const bg=hex(bg0,COL[out.length%COL.length]),a=c[n-7].slice(0,120),certo=ok!=='0';
+ const vg=GEN.filter(x=>x!==Q);for(const l of txt.split('\n')){const c=l.split('|').map(x=>x.trim());if(c.length<9||!/^\d+$/.test(c[0]))continue;const n=c.length,[g,lg,bg0,w,ok]=c.slice(n-5),t0=c.slice(1,n-7).join(' ').replace(/\s*_+\s*/g,': ').slice(0,200),t=ok!=='0'?stile(t0,lg==='E'):t0;if(!t)continue;const bg=hex(bg0,COL[out.length%COL.length]),a=c[n-7].slice(0,120),certo=ok!=='0';
   out.push({r:Math.round(num(c[0],1,12,1)),t,a,s:c[n-6]||cog(a),g:certo&&vg[g-1]||Q,l:{I:'Italiano',E:'Inglese',G:'Giapponese',A:'Altra'}[lg]||'?',bg,fg:chiaro(bg)?'#17181a':'#ffffff',w:Math.round(num(w,14,140,35)*1.512),h:80+[...t].reduce((a,x)=>a+x.charCodeAt(0),0)%13,ok:certo})}
  if(out.length)return out;
  for(const m of txt.match(/\{[^{}]*\}/g)||[]){let o;try{o=JSON.parse(m)}catch{continue}const t=String(o.t??'').trim().slice(0,200);if(!t)continue;const a=String(o.a??'').trim().slice(0,120),ok=o.ok!==false,bg=hex(o.bg,COL[out.length%COL.length]);
@@ -389,7 +390,7 @@ $('trz').onclick=()=>{tz=!tz;disTrova()};$('trx').onclick=()=>$('dtr').close();$
 
 /* ---------- elenco di un ripiano: trascina, elimina, aggiungi ---------- */
 let lm='t',rs=null,qui=null,nuovoId=null; // qui: ripiano scelto per il prossimo libro
-function elenco(){document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lm===lm));$('etu').hidden=lm!=='t';$('eri').hidden=lm!=='r';lm==='t'?list():ripiano()}
+function elenco(){document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lm===lm));$('etu').hidden=lm!=='t';$('eri').hidden=lm!=='r';const nt=daFare().length;$('btt').hidden=!nt;$('btt').textContent=`Sistema i titoli in maiuscolo (${nt})`;lm==='t'?list():ripiano()}
 $('lmo').onclick=e=>{const v=e.target.dataset.lm;if(v){lm=v;nuovoId=null;elenco()}};
 function ripiano(){let m=rs&&st.mobili.find(m=>m.id===rs.m);if(!m||rs.k>=m.rip.length){m=mob();rs={m:m.id,k:Math.max(0,m.rip.findIndex(r=>r.length))}}const k=rs.k,x=m.rip[k];
  $('rmo').hidden=st.mobili.length<2;$('rmo').innerHTML=st.mobili.map(o=>`<button data-rm="${esc(o.id)}" aria-pressed="${o===m}">${esc(o.nome)}</button>`).join('');
@@ -450,6 +451,44 @@ $('f4').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
  try{const d=await riduci(f,1600).catch(()=>{throw Error('Foto non apribile. Prova con un’altra.')}),{txt}=await visione(d,UNO),b=pulisci(txt)[0];if(!b)throw Error('Non leggo il titolo. Riprova più vicino, o scrivilo a mano.');
   const x={t:b.ok?b.t:/^dorso|illeggibil/i.test(b.t)?'':b.t,a:b.a,s:b.s,g:b.g,l:b.l,bg:b.bg,fg:b.fg,avviso:b.ok?'Letto dalla foto: controlla.':'Lettura incerta: controlla titolo e autore.'};const dop=x.t&&trova(x,()=>true);E.innerHTML='';dop?doppio(dop,x,E,false):apri(x)
  }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`}};
+
+/* ---------- titoli in maiuscolo ---------- */
+// parola "gridata": almeno 3 lettere tutte maiuscole, esclusi i numeri romani
+const ROM=/^(?=[XVI])X{0,3}(IX|IV|V?I{0,3})$/;
+const parG=w=>{const l=w.replace(/[^\p{L}]/gu,'');return l.length>2&&l===l.toUpperCase()&&l!==l.toLowerCase()&&!ROM.test(l)},gridato=t=>t.split(/[\s'’-]+/).some(parG);
+const PICC=new Set('a an and as at but by for from in into of on or the to with nor over'.split(' '));
+function stile(t,ing){if(!gridato(t))return t;const tutto=t===t.toUpperCase();let primo=true;return t.replace(/[\p{L}\p{N}]+/gu,(w,i)=>{const inizio=primo;primo=/^\p{N}+$/u.test(w)&&primo;
+ if(w.length>1&&ROM.test(w)||!(tutto||parG(w)))return w;const l=w.toLowerCase(),M=l[0].toUpperCase()+l.slice(1),dopoAp=/['’]/.test(t[i-1]||'');if(inizio)return M;if(ing)return dopoAp&&l.length<3?l:PICC.has(l)?l:M;return l})}
+const daFare=()=>all().filter(i=>gridato(B(i).t)&&B(i).tk!==B(i).t&&B(i).g!==Q);
+let ti=null,giT=0;
+const chiediT=x=>`Correggi solo maiuscole e minuscole di questi titoli di libri. Non cambiare, aggiungere o togliere nessuna lettera, parola, numero o segno.
+Italiano e altre lingue: maiuscola solo alla prima parola e ai nomi propri di persone, luoghi, saghe e mondi inventati. Es. Il nome della rosa; Terramare 1: un mago di Terramare.
+Inglese: maiuscola anche alle parole importanti, minuscole articoli, congiunzioni e preposizioni brevi. Es. Into the Blue.
+Manga, fumetti e serie: il nome della serie come nell’edizione. Es. One Piece 113.
+Sigle e numeri romani restano in maiuscolo. Es. NW, III.
+Rispondi SOLO con una riga per titolo, nello stesso ordine: numero|titolo corretto
+
+${x.map((o,j)=>`${j+1}|${o.p} (autore: ${o.a||'?'}; lingua: ${o.l})`).join('\n')}
+
+Nella risposta non scrivere autore e lingua.`;
+async function apriTitoli(){if(!chiave())return vaiChiave();const id=++giT;ti={x:daFare().map(i=>({i,p:B(i).t,a:B(i).a,l:B(i).l==='?'?'da capire':B(i).l,d:null,s:false})),ed:-1,fatto:false,err:''};const x=ti.x;$('tim').textContent='';disTit(0);$('dti').showModal();
+ try{for(let k=0;k<x.length;k+=50){const b=x.slice(k,k+50),{txt}=await visione(null,chiediT(b));if(id!==giT)return;
+   for(const l of txt.split('\n')){const m=l.match(/^\s*(\d+)\s*\|\s*(.+?)\s*$/),o=m&&b[m[1]-1];if(!o)continue;const d=m[2].replace(/\s+/g,' ');if(d.toLowerCase()===o.p.replace(/\s+/g,' ').toLowerCase()){o.d=d;o.s=d!==o.p}}
+   disTit(Math.min(k+50,x.length))}
+ }catch(e){if(id!==giT)return;ti.err=e.message}
+ if(id!==giT)return;ti.pronto=true;disTit()}
+function disTit(letti){const x=ti.x,L=$('til'),pr=ti.pronto,ug=x.filter(o=>o.d===o.p),sh=x.filter(o=>o.d!==o.p),n=x.filter(o=>o.s).length,senza=sh.filter(o=>!o.d).length;
+ if(!pr){$('tin').textContent=`Chiedo a Gemini: ${letti} titoli su ${x.length}…`;L.innerHTML='';$('tiu').hidden=$('tia').hidden=true;return}
+ $('tin').textContent=ti.fatto?(n===1?'1 titolo sistemato.':n+' titoli sistemati.'):`${n===1?'1 titolo':n+' titoli'} da cambiare.`+(ug.length?` Già giusti: ${ug.slice(0,4).map(o=>o.p).join(', ')}${ug.length>4?' e altri '+(ug.length-4):''}.`:'')+(senza?` Senza proposta: ${senza}, puoi correggerli a mano.`:'')+(ti.err?' '+ti.err:'');
+ L.innerHTML=x.map((o,j)=>o.d===o.p||ti.fatto&&!o.s?'':`<div class="ri">${ti.fatto?'':`<input type="checkbox" data-tc="${j}" ${o.s?'checked':''} aria-label="Cambia ${esc(o.p)}">`}<span>${ti.ed===j?`<span class="small">${esc(o.p)}</span><input id="tif" aria-label="Titolo corretto">`:`<span class="small">${esc(o.p)}</span><b>${o.s?esc(o.d):'Resta com’è'}</b>`}</span>${ti.fatto?'':`<button data-te="${j}">${ti.ed===j?'Fatto':'Correggi'}</button>`}</div>`).join('');
+ if(ti.ed>=0){const f=$('tif');f.value=x[ti.ed].d||x[ti.ed].p;f.focus()}
+ $('tiu').hidden=!ti.fatto&&!sh.length;$('tiu').textContent=ti.fatto?'Annulla':n?'Togli tutte le spunte':'Metti tutte le spunte';$('tia').hidden=ti.fatto||!x.some(o=>o.d)}
+$('til').onchange=e=>{const j=e.target.dataset.tc;if(j==null)return;const o=ti.x[j];if(e.target.checked&&!o.d){ti.ed=+j;o.s=false}else o.s=e.target.checked;disTit()};
+$('til').onclick=e=>{const j=e.target.dataset.te;if(j==null)return;const o=ti.x[j];if(ti.ed===+j){const v=$('tif').value.trim();if(!v)return $('tim').textContent='Il titolo non può essere vuoto.';o.d=v;o.s=v!==o.p;ti.ed=-1;$('tim').textContent='';if(v===o.p)o.d=null}else{if(ti.ed>=0)return $('tim').textContent='Prima tocca Fatto sul titolo aperto.';ti.ed=+j}disTit()};
+$('tiu').onclick=()=>{if(ti.fatto){ti.x.forEach(o=>{const b=B(o.i);if(!b)return;if(o.s&&b.t===o.d)b.t=o.p;delete b.tk});save();ti.fatto=false;$('tim').textContent='Titoli tornati come prima.'}else{const v=!ti.x.some(o=>o.s);ti.x.forEach(o=>o.s=v&&!!o.d&&o.d!==o.p);ti.ed=-1}disTit();ridE()};
+$('tia').onclick=()=>{if(ti.ed>=0)return $('tim').textContent='Prima tocca Fatto sul titolo aperto.';$('tim').textContent='';
+ ti.x.forEach(o=>{const b=B(o.i);if(!b||b.t!==o.p)return;if(o.s)b.t=o.d;if(o.d)b.tk=b.t});save();ti.fatto=true;disTit();ridE()};
+$('tix').onclick=()=>$('dti').close();$('dti').addEventListener('close',()=>giT++);$('btt').onclick=apriTitoli;
 
 /* ---------- svuota ---------- */
 const KU='la-mia-libreria-annulla';
