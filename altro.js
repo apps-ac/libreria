@@ -216,4 +216,4 @@ $('gva').onclick=async()=>{if(!chiave())return vaiChiave();if(gcA)return;gcA=tru
  }catch(e){E.innerHTML=`<div class="note"><b>Nessun consiglio</b>${esc(e.message)}</div>`}finally{gcA=false;$('gva').disabled=false}};
 
 /* ---------- avvio ---------- */
-go('E');setTimeout(imgCarica,0);
+go('E');setTimeout(()=>Promise.race([imgCarica().catch(()=>{}),new Promise(f=>setTimeout(f,900))]).then(()=>copertina(true)),0);
