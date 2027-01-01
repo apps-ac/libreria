@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.4.5
+Versione 2.4.6
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -9,6 +9,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - `index.html`: pagine e stile
 - `app.js`: logica, `VERSIONE`
 - `altro.js`: generi, copertine, ritaglio dei dorsi, conferma della foto, consigli
+- `google.html`, `google.js`: riquadro isolato per la ricerca su Google Libri
 - `diag.js`: registro per i blocchi su iPhone, da togliere quando la causa è trovata
 - `libri.js`: libri letti dalle foto, un lotto per foto
 - `sw.js`: uso offline, `CACHE` con la versione
@@ -26,7 +27,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Archivi ISBN
 
-- Google Libri: `www.google.com/books/feeds/volumes`, senza chiave, letto come script in un iframe isolato (servizio vecchio: può chiudere)
+- Google Libri: `www.google.com/books/feeds/volumes`, senza chiave, letto come script in un iframe isolato (`google.html`, servizio vecchio: può chiudere)
 - SBN non usato: dal sito dell'app le richieste sono bloccate (verificato il 2027-01-01)
 - Open Library: `openlibrary.org/api/books`
 
@@ -57,8 +58,15 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - Copia d'emergenza: IndexedDB `la-mia-libreria-emergenza`, chiave `ultima`, scritta all'avvio e quando l'app va in secondo piano (senza immagini)
 - `la-mia-libreria-copia`: data dell'ultima copia di sicurezza e rinvio del promemoria
 
+## Siti permessi
+
+- `index.html` ha una Content-Security-Policy: gira solo codice del repo (niente script nella pagina né `onclick`) e si contattano solo i siti elencati
+- Un sito nuovo va aggiunto lì: `img-src` per le copertine, `connect-src` per i servizi
+- Motivo: la memoria è in comune con le altre app di `apps-ac.github.io`, compreso il token CardTrader di TCG
+
 ## Versioni
 
+- 2.4.6: bloccato il codice estraneo e limitati i siti contattabili; ricerca Google Libri in una pagina isolata a parte
 - 2.4.5: Elenco veloce con tanti libri: righe disegnate a blocchi scorrendo (`RIGHE`, `altreRighe`), ordinamento più rapido
 - 2.4.4: dati rovinati o spariti non più sovrascritti, con recupero; "Annulla" della foto chiede conferma se ci sono modifiche successive; promemoria della copia di sicurezza; ISBN a 10 cifre controllato; copie ripristinate verificate
 - 2.4.3: solo misura, nessuna correzione. Registro di tocchi, tastiera, finestre e fermi del programma (`diag.js`), Menu → "Invia diagnosi"

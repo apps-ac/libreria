@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
+<!-- siti permessi: copertine in img-src, servizi in connect-src -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data: https://books.google.com https://books.google.it https://books.googleusercontent.com https://covers.openlibrary.org https://archive.org https://*.archive.org; connect-src 'self' https://generativelanguage.googleapis.com https://openlibrary.org; frame-src 'self'; media-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La mia libreria</title>
 <meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
