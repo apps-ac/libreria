@@ -202,3 +202,6 @@ $('gva').onclick=async()=>{if(!chiave())return vaiChiave();if(gcA)return;gcA=tru
  try{const{txt}=await visione(null,testo),x=leggiC(txt);if(!x.length)throw Error('Nessun consiglio con questi filtri. Allargali e riprova.');st.con=x;save();E.innerHTML=(nota?`<div class="note">${esc(nota)}</div>`:'');if(view==='G')consigli();else toast('Consigli pronti. Tocca per vederli',()=>{gm_='s';go('G')});
   const rid=()=>{if(view==='G'&&st.con===x){const y=SC.scrollTop;consigli();SC.scrollTo(0,y)}};await Promise.all([0,1,2].map(async k=>{for(let i=k;i<x.length;i+=3){await verifica(x[i]);rid()}}));save()
  }catch(e){E.innerHTML=`<div class="note"><b>Nessun consiglio</b>${esc(e.message)}</div>`}finally{gcA=false;$('gva').disabled=false}};
+
+/* ---------- avvio ---------- */
+go('E');setTimeout(imgCarica,0);

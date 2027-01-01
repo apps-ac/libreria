@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.4.1
+Versione 2.4.2
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -52,6 +52,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.4.2: Elenco prima di Scaffale nella barra e prima pagina dopo la copertina
 - 2.4.1: righe di Gemini lette campo per campo anche se ne manca uno (`rigaLibro`); libri salvati male riconosciuti e sistemati rifacendo la foto (`rovinato`); correzione a pagina intera con testo conservato (`la-mia-libreria-testo`); schermo rimisurato dopo la tastiera; tolto il bordo rosso della scheda
 - 2.4.0: gruppo "Letterature" (21 paesi) tra i generi, secondo il paese dell'autore; assegnate una volta agli autori noti (`AUT`, `st.lt`), le altre con "Proponi i generi" (`gl` = letteratura già controllata). Non per manga, fumetti e saggi
 - 2.3.1: correzione e aggiunta nell'elenco della foto dentro la pagina, non più in una finestra (su iPhone i tasti non rispondevano); correzioni applicate anche ai libri già in libreria; niente tastiera automatica; errori visibili

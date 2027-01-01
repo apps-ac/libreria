@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='2.4.1',KEY='la-mia-libreria-v1';
+const VERSIONE='2.4.2',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),SC=document.querySelector('main'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GRUPPI={'Narrativa':['Narrativa','Classici','Romanzo storico','Romance','Avventura','Umorismo','Racconti'],'Fantastico e tensione':['Fantasy','Fantascienza','Distopia','Horror','Gialli','Thriller'],'Fumetti':[M,'Fumetti','Graphic novel'],'Per età':['Bambini','Ragazzi','Young adult'],'Saggi':['Saggistica','Storia','Biografie','Filosofia','Psicologia','Scienza','Società e politica','Economia'],'Arte e tempo libero':['Viaggi','Sport','Arte','Musica','Cinema','Cucina','Poesia','Teatro'],'Letterature':'italiana giapponese coreana cinese americana inglese irlandese francese tedesca spagnola portoghese russa nordica est-europea latinoamericana canadese australiana indiana araba africana greca+e+latina'.split(' ').map(x=>'Letteratura '+x.replace(/\+/g,' '))},GEN=Object.values(GRUPPI).flat();
 // generi uniti delle versioni vecchie: restano finché non si sceglie quello nuovo
@@ -565,5 +565,5 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');i
  ${fila(694,-395,232,4)}<g transform="translate(246 694)">${[[0,-26,118,26,'#2f9160','#fff'],[8,-48,104,22,'#e9e4da','#17181a'],[3,-72,112,24,'#dc6a2c','#fff']].map(([x,y,w,h,c,d])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c}"/><rect x="${x}" y="${y+h-4}" width="${w}" height="4" fill="#000" opacity=".16"/><rect x="${x+w*.24}" y="${y+h*.4}" width="${w*.52}" height="${h*.2}" rx="1" fill="${d}" opacity=".8"/>`).join('')}</g>${fila(694,376,790,2)}${piano(694)}
  <text x="195" y="778" text-anchor="middle" font-family="Jost,Futura,sans-serif" font-size="19" fill="#63666b">Tocca per entrare</text></svg>`;
  $('cop').onclick=()=>{$('cop').classList.add('via');setTimeout(()=>$('cop').hidden=true,380)}}
-setTimeout(imgCarica,0);go('S');pallino();
+pallino(); // la prima pagina (Elenco) si apre in fondo ad altro.js, che serve per disegnarla
 if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
