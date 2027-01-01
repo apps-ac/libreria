@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 1.9.0
+Versione 2.3.0
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -8,6 +8,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 - `index.html`: pagine e stile
 - `app.js`: logica, `VERSIONE`
+- `altro.js`: generi, copertine, ritaglio dei dorsi, conferma della foto, consigli
 - `libri.js`: libri letti dalle foto, un lotto per foto
 - `sw.js`: uso offline, `CACHE` con la versione
 - `lettore/`: lettore di codici a barre (zxing-wasm, MIT)
@@ -34,6 +35,15 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - Chiave solo nel telefono, voce `la-mia-libreria-gemini`: mai nei file né nella copia di sicurezza
 - Bozza da controllare: `la-mia-libreria-bozza`
 
+## Generi, copertine e dorsi
+
+- `g` genere principale, `gg` altri generi, `gk` generi già controllati. `VEC`: generi uniti delle versioni vecchie, validi finché non vengono divisi
+- `cop`: `g:id` Google Libri, `o:numero` Open Library, `f` foto propria. Le copertine si caricano da internet
+- `ed` editore, `ie` ISBN preso dall'edizione scelta
+- Dorsi e copertine fotografate: IndexedDB `la-mia-libreria-img`, chiavi `d:id` e `c:id`; entrano nella copia di sicurezza (`img`)
+- Goodreads non usato: niente chiavi nuove dal 2020, estrazione vietata dai termini
+- Consigli: `st.con` ultimi, `st.des` mi interessano, `st.no` scartati
+
 ## Mobili
 
 - `m.rip` è una lista piatta: colonna 1 dall'alto in basso, poi colonna 2 e così via
@@ -42,6 +52,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.3.0: consegna unica. 35 generi, più di uno per libro, filtro e proposte; scheda senza dove e posizione; aggiunta e ordine nella conferma della foto; scelta delle copertine; dorsi ritagliati dalla foto; Consigli
 - 1.9.0: stato "In lettura" (`st`: `I`) nella scheda, in elenco e nei filtri
 - 1.8.3: "Sistema i titoli" in maiuscolo con Gemini e conferma (`tk` = titolo già controllato); libri nuovi già nello stile giusto
 - 1.8.2: swipe con Sposta ed Elimina in entrambi gli elenchi, scelta del ripiano sul disegno, trattini bassi tolti dai titoli salvati (una volta, `st.tb`)
