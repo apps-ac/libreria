@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='1.3.1',KEY='la-mia-libreria-v1';
+const VERSIONE='1.3.2',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GEN=['Narrativa','Classici','Saggi, viaggi e sport','Ragazzi','Fantasy','Horror','Gialli e thriller','Fantascienza','Poesia e teatro','Arte e cucina','Fumetti',M,Q];
 const COL=['#b3262d','#1f6c6c','#dba63c','#3a3a8c','#2f9160','#dc6a2c','#2680c2','#6f2a24','#a82a78','#3e5a54'];
@@ -14,7 +14,7 @@ for(const L of LOTTI){if(st.lotti.includes(L.id))continue;
 const B=i=>st.libri[i];
 function save(){sistema();try{localStorage.setItem(KEY,JSON.stringify(st))}catch{toast('Salvataggio non riuscito: memoria piena o bloccata')}}
 navigator.storage?.persist?.().catch(()=>{});
-let tt;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
+let tt;function toast(s,va){const T=$('toast');T.textContent=s;T.hidden=false;T.onclick=()=>{T.hidden=true;va?.()};clearTimeout(tt);tt=setTimeout(()=>T.hidden=true,va?9000:3500)}
 
 let cur=st.mobili[0].id,mode='now',crit='genere',on=[],view='S';
 const mob=()=>st.mobili.find(m=>m.id===cur)||st.mobili[0],all=()=>st.mobili.flatMap(m=>m.rip.flat()),W=x=>x.reduce((n,i)=>n+B(i).w,0);
@@ -166,7 +166,9 @@ async function cerca(n){const id=++giro,E=$('esito');$('isbn').value=n;const gia
 const serrato=t=>norm(t).replace(/ /g,''),uguale=(b,x)=>!!b.s&&norm(b.s)===norm(x.s)&&serrato(b.t)===serrato(x.t);
 function stesso(b,x){if(uguale(b,x))return true;if(!b.s||norm(b.s)!==norm(x.s))return false;const k=o=>norm(o.t).split(' ').filter(w=>w.length===1||!STOP.has(w)),p=k(b),q=k(x),nu=v=>v.filter(w=>/^\d+$/.test(w)).join();
  if(nu(p)!==nu(q))return false;const[c,l]=p.length<q.length?[p,q]:[q,p],testa=t=>serrato(t.split(/[:.(]/)[0]);if(c.length<2)return testa(b.t)===testa(x.t);return c.filter(w=>l.includes(w)).length/c.length>=.8}
-const trova=(x,ok)=>{const a=all().filter(i=>ok(i));return a.find(i=>uguale(B(i),x))||a.find(i=>stesso(B(i),x))||null};
+const trova=(x,ok)=>{const a=all().filter(i=>ok(i));return a.find(i=>uguale(B(i),x))||a.find(i=>stesso(B(i),x))||a.find(i=>quasi(B(i),x))||null};
+// stesso titolo, ma manca l'autore in una delle due letture
+const quasi=(b,x)=>(!b.s||!x.s)&&!!serrato(b.t)&&serrato(b.t)===serrato(x.t),incerto=b=>!!b.id&&!!B(b.id)&&!uguale(B(b.id),b)&&!stesso(B(b.id),b);
 function apri(x){const o={t:'',a:'',s:'',g:Q,l:'Italiano',bg:COL[Math.floor(Math.random()*COL.length)],fg:'#ffffff',w:60,h:88,...x};
  const fr=o.a&&all().find(i=>norm(B(i).a)===norm(o.a)&&B(i).g!==Q);if(fr){const f=B(fr);o.g=f.g;o.s=f.s;o.a=f.a;if(/ \d+$/.test(f.t)){o.w=f.w;o.h=f.h;o.bg=f.bg}}
  nuovo=o;ed=null;scheda(o,propose(o))}
@@ -228,7 +230,9 @@ function pulisci(txt){const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,num=(v,a,b,
   out.push({r:Math.round(num(o.r,1,12,1)),t,a,s:String(o.s??'').trim()||cog(a),g:ok&&GEN.includes(o.g)?o.g:Q,l:['Italiano','Inglese','Giapponese','Altra'].includes(o.l)?o.l:'?',bg,fg:hex(o.fg,chiaro(bg)?'#17181a':'#ffffff'),w:Math.round(num(o.w,14,140,35)*1.512),h:Math.round(num(o.h,60,100,86)),ok})}
  return out}
 let boz=null,foto=null,prima=null;try{boz=JSON.parse(leggiLS(KB));if(boz&&!st.mobili.some(m=>m.id===boz.m))boz=null}catch{}
-function abbina(){const usati=new Set();for(const b of boz.x)b.id=null;for(const f of[uguale,stesso])for(const b of boz.x){if(b.id)continue;const i=all().find(i=>!usati.has(i)&&f(B(i),b));if(i){b.id=i;usati.add(i)}}}
+function abbina(){const usati=new Set();for(const b of boz.x)b.id=null;for(const f of[uguale,stesso,quasi])for(const b of boz.x){if(b.id)continue;const i=all().find(i=>!usati.has(i)&&f(B(i),b));if(i){b.id=i;usati.add(i)}}
+ const mo=st.mobili.find(m=>m.id===boz.m);for(const b of boz.x){const t=bersaglio(mo,boz.k,b.r),gia=t.nuovo?[]:mo.rip[ki(mo,t.c,t.r)];b.rip=!b.ok&&!b.id&&gia.some(i=>B(i).g===Q);b.si=!b.rip}}
+let legge=false;function pallino(){const e=document.querySelector('[data-v=A]');e.dataset.dot=legge?'l':boz?'p':'';e.setAttribute('aria-label','Aggiungi'+(legge?', foto in lettura':boz?', elenco da salvare':''))}
 function ripFoto(){const v=$('fr').value||cur+'|0';$('fr').innerHTML=st.mobili.flatMap(m=>m.rip.map((x,k)=>`<option value="${esc(m.id)}|${k}"></option>`)).join('');$('fr').value=v;if(!$('fr').value)$('fr').selectedIndex=0;$('nokey').hidden=!!chiave();const[i,k]=$('fr').value.split('|'),m=st.mobili.find(x=>x.id===i);
  $('fmo').hidden=st.mobili.length<2;$('fmo').innerHTML=st.mobili.map(x=>`<button type="button" data-fm="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}</button>`).join('');$('fdi').innerHTML=disegno(m,{tap:'fc',on:[+k],num:true,h:Math.max(120,Math.max(...m.col)*48)});$('fsc').textContent=posto({m,k:+k})+(m.rip[k].length?`. Ci sono già ${m.rip[k].length} libri: i nuovi vanno in fondo a destra.`:'.')}
 $('fdi').onclick=e=>{const b=e.target.closest('[data-fc]');if(b){$('fr').value=b.dataset.fc;ripFoto()}};$('fmo').onclick=e=>{const i=e.target.dataset.fm;if(i){$('fr').value=i+'|0';ripFoto()}};
@@ -238,24 +242,24 @@ $('scatta').onclick=()=>chiave()?$('f1').click():vaiChiave();$('scegli').onclick
 function vaiChiave(){go('M');$('ksez').scrollIntoView();toast('Prima serve la chiave Gemini')}$('nokey').onclick=vaiChiave;
 $('f1').onchange=$('f2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const E=$('fes'),[m,k]=$('fr').value.split('|'),piu=$('fq').value==='p',t0=Date.now();
  if(boz)return E.innerHTML='<div class="note"><b>Hai già una lettura da salvare</b>Salvala o scartala qui sotto, poi rifai la foto.</div>';
- $('scatta').disabled=$('scegli').disabled=true;E.innerHTML='<div class="note"><b>Leggo i dorsi…</b><span id="sec">Può volerci anche un minuto. Lascia aperta l’app.</span></div>';const ti=setInterval(()=>{const s=$('sec');if(s)s.textContent=`${Math.round((Date.now()-t0)/1000)} secondi. Lascia aperta l’app.`},1000);
+ $('scatta').disabled=$('scegli').disabled=true;legge=true;pallino();E.innerHTML='<div class="note"><b>Leggo i dorsi…</b><span id="sec">Può volerci anche un minuto. Puoi girare nell’app, ma non chiuderla.</span></div>';const ti=setInterval(()=>{const s=$('sec');if(s)s.textContent=`${Math.round((Date.now()-t0)/1000)} secondi. Puoi girare nell’app, ma non chiuderla.`},1000);
  try{const d=await riduci(f).catch(()=>{throw Error('Foto non apribile. Prova con un’altra.')});foto=d;const{txt,fine}=await visione(d,consegna(piu)),x=pulisci(txt);if(!piu)x.forEach(b=>b.r=1);
   if(!x.length)throw Error('Nessun libro riconosciuto. Avvicinati a un solo ripiano, con più luce.');
-  boz={m,k:+k,x,sec:Math.round((Date.now()-t0)/1000),tronca:fine==='MAX_TOKENS'};abbina();x.forEach(b=>b.si=true);prima=null;E.innerHTML='';rivedi()
- }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`}finally{clearInterval(ti);$('scatta').disabled=$('scegli').disabled=false}};
-function rivedi(){const R=$('riv');if(!boz){R.innerHTML='';return}scriviLS(KB,JSON.stringify(boz));const mo=st.mobili.find(m=>m.id===boz.m),x=boz.x,nu=x.filter(b=>!b.id).length,du=x.filter(b=>!b.ok).length;
- R.innerHTML=`<h2>Controlla la lettura</h2><p>${x.length} dorsi letti: ${x.length-nu} già in libreria, ${nu} nuovi, ${du} da controllare. ${boz.sec} secondi.</p>${boz.tronca?'<div class="note"><b>Elenco forse incompleto</b>La risposta è stata tagliata: meglio un ripiano per foto.</div>':''}${foto?'<img id="fim" alt="La foto appena letta">':''}`+
- uniq(x.map(b=>b.r)).sort((a,b)=>a-b).map(r=>`<h2>${esc(mo.nome)}, ${mo.col.length>1?'colonna '+(bersaglio(mo,boz.k,r).c+1)+', ':''}ripiano ${bersaglio(mo,boz.k,r).r+1}${bersaglio(mo,boz.k,r).nuovo?' (nuovo)':''}</h2>`+x.map((b,i)=>b.r!==r?'':`<div class="ri${b.ok?'':' du'}"><input type="checkbox" id="c${i}" data-i="${i}" ${b.si?'checked':''} aria-label="Salva ${esc(b.t)}"><u style="background:${b.bg}"></u><span id="t${i}"><b>${esc(b.t)}</b><span class="small">${esc(b.a||'Autore mancante')}${b.ok?'':'. Da controllare'}${b.id&&st.libri[b.id]?'. Già in libreria'+(serrato(B(b.id).t)===serrato(b.t)?'':' come «'+esc(B(b.id).t)+'»'):''}</span></span><button data-e="${i}">Correggi</button></div>`).join('')).join('')+
+  boz={m,k:+k,x,sec:Math.round((Date.now()-t0)/1000),tronca:fine==='MAX_TOKENS'};abbina();prima=null;E.innerHTML='';rivedi();if(view!=='A')toast(`Foto letta: ${x.length===1?'1 libro':x.length+' libri'} da controllare. Tocca per vedere`,()=>go('A'))
+ }catch(x){E.innerHTML=`<div class="note"><b>Foto non letta</b>${esc(x.message)}</div>`;if(view!=='A')toast('Foto non letta. Tocca per vedere',()=>go('A'))}finally{legge=false;pallino();clearInterval(ti);$('scatta').disabled=$('scegli').disabled=false}};
+function rivedi(){pallino();const R=$('riv');if(!boz){R.innerHTML='';return}scriviLS(KB,JSON.stringify(boz));const mo=st.mobili.find(m=>m.id===boz.m),x=boz.x,nu=x.filter(b=>!b.id).length,du=x.filter(b=>!b.ok||incerto(b)).length,ri=x.filter(b=>b.rip).length;
+ R.innerHTML=`<h2>Controlla la lettura</h2><p>${x.length} dorsi letti: ${x.length-nu} già in libreria, ${nu} nuovi, ${du} da controllare. ${boz.sec} secondi.</p>${boz.tronca?'<div class="note"><b>Elenco forse incompleto</b>La risposta è stata tagliata: meglio un ripiano per foto.</div>':''}${ri?`<div class="note"><b>${ri===1?'1 dorso illeggibile non spuntato':ri+' dorsi illeggibili non spuntati'}</b>Su questo ripiano ce ne sono già: potrebbero essere gli stessi. Se sono nuovi, metti la spunta.</div>`:''}${foto?'<img id="fim" alt="La foto appena letta">':''}`+
+ uniq(x.map(b=>b.r)).sort((a,b)=>a-b).map(r=>`<h2>${esc(mo.nome)}, ${mo.col.length>1?'colonna '+(bersaglio(mo,boz.k,r).c+1)+', ':''}ripiano ${bersaglio(mo,boz.k,r).r+1}${bersaglio(mo,boz.k,r).nuovo?' (nuovo)':''}</h2>`+x.map((b,i)=>b.r!==r?'':`<div class="ri${b.ok&&!incerto(b)?'':' du'}"><input type="checkbox" id="c${i}" data-i="${i}" ${b.si?'checked':''} aria-label="Salva ${esc(b.t)}"><u style="background:${b.bg}"></u><span id="t${i}"><b>${esc(b.t)}</b><span class="small">${esc(b.a||'Autore mancante')}${b.ok?'':'. Da controllare'}${b.rip?', forse già inserito':''}${incerto(b)?'. Forse doppione: manca l’autore in una delle due letture':b.id&&st.libri[b.id]?'. Già in libreria'+(serrato(B(b.id).t)===serrato(b.t)?'':' come «'+esc(B(b.id).t)+'»'):''}</span></span><button data-e="${i}">Correggi</button></div>`).join('')).join('')+
  `<p class="small" style="margin-top:12px">I libri già in libreria non si duplicano: prendono la posizione della foto. Togli la spunta a quelli da ignorare.</p><div class="two"><button id="bno">Scarta</button><button id="bsi" class="main">Salva</button></div>`;if(foto)$('fim').src=foto;
  $('bno').onclick=()=>{const b=$('bno');if(!b.dataset.si){b.dataset.si=1;b.textContent='Sicuro? Scarta';return}boz=foto=null;scriviLS(KB,null);rivedi()};$('bsi').onclick=salvaFoto}
 $('riv').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){boz.x[i].si=e.target.checked;scriviLS(KB,JSON.stringify(boz))}});
 $('riv').addEventListener('click',e=>{const i=e.target.dataset.e;if(i==null)return;const b=boz.x[i],T=$('t'+i);
  if(e.target.textContent==='Correggi'){T.innerHTML=`<label>Titolo<input id="et${i}"></label><label>Autore<input id="ea${i}"></label><label>Genere<select id="eg${i}">${GEN.map(g=>`<option>${g}</option>`).join('')}</select></label>${b.id?`<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="ex${i}" style="width:24px;min-height:24px;accent-color:var(--red)">Non è quello che ho già</label>`:''}`;$('et'+i).value=b.t;$('ea'+i).value=b.a;$('eg'+i).value=b.g;e.target.textContent='Fatto'}
- else{const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q;const altri=new Set(boz.x.filter(o=>o!==b).map(o=>o.id));b.id=$('ex'+i)?.checked||b.altro?null:trova(b,j=>!altri.has(j));if($('ex'+i)?.checked)b.altro=true;const y=scrollY;raccogli(i);rivedi();scrollTo(0,y)}});
-function raccogli(no){boz.x.forEach((b,i)=>{if(i==no||!$('et'+i))return;const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q})}
+ else{const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q;if(b.rip&&b.ok){b.rip=false;b.si=true}const altri=new Set(boz.x.filter(o=>o!==b).map(o=>o.id));b.id=$('ex'+i)?.checked||b.altro?null:trova(b,j=>!altri.has(j));if($('ex'+i)?.checked)b.altro=true;const y=scrollY;raccogli(i);rivedi();scrollTo(0,y)}});
+function raccogli(no){boz.x.forEach((b,i)=>{if(i==no||!$('et'+i))return;const a=$('ea'+i).value.trim();b.t=$('et'+i).value.trim()||b.t;if(a!==b.a){b.a=a;b.s=cog(a)}b.g=$('eg'+i).value;b.ok=b.g!==Q;if($('ex'+i)?.checked){b.id=null;b.altro=true}})}
 function salvaFoto(){raccogli(-1);prima=JSON.stringify(st);const mo=st.mobili.find(m=>m.id===boz.m),sel=boz.x.filter(b=>b.si);for(const b of sel){const t=bersaglio(mo,boz.k,b.r);while(mo.col[t.c]<=t.r){const z=ki(mo,t.c,mo.col[t.c]);mo.rip.splice(z,0,[]);mo.vuoti.splice(z,0,false);mo.col[t.c]++}}
  const orig=mo.rip.map(r=>[...r]);let nuovi=0,mossi=0,n=0;const usati=new Set(),seq={};
- for(const b of sel){let id=b.id&&st.libri[b.id]&&!usati.has(b.id)?b.id:null;if(!id){id='f'+Date.now().toString(36)+(n++).toString(36);const{t,a,s,g,l,bg,fg,w,h}=b;st.libri[id]={t,a,s,g,l,bg,fg,w,h};nuovi++}else mossi++;usati.add(id);(seq[b.r]??=[]).push(id)}
+ for(const b of sel){let id=b.id&&st.libri[b.id]&&!usati.has(b.id)?b.id:null;if(!id){id='f'+Date.now().toString(36)+(n++).toString(36);const{t,a,s,g,l,bg,fg,w,h}=b;st.libri[id]={t,a,s,g,l,bg,fg,w,h};nuovi++}else{mossi++;const o=B(id);if(!o.a&&b.a){o.a=b.a;o.s=b.s;if(o.g===Q)o.g=b.g}}usati.add(id);(seq[b.r]??=[]).push(id)}
  for(const m of st.mobili)m.rip=m.rip.map(r=>r.filter(i=>!usati.has(i)));let resto=0;
  for(const r in seq){const k=boz.k+ +r-1;const o=orig[k]||[],p=o.findIndex(i=>usati.has(i)),q=p<0?mo.rip[k].length:o.slice(0,p).filter(i=>!usati.has(i)).length;resto+=mo.rip[k].length;mo.rip[k].splice(q,0,...seq[r])}
  st.old=null;cur=mo.id;save();$('fr').value=mo.id+'|'+boz.k;boz=foto=null;scriviLS(KB,null);rivedi();clear();
@@ -327,5 +331,5 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');i
  ${fila(694,-395,232,4)}<g transform="translate(246 694)">${[[0,-26,118,26,'#2f9160','#fff'],[8,-48,104,22,'#e9e4da','#17181a'],[3,-72,112,24,'#dc6a2c','#fff']].map(([x,y,w,h,c,d])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c}"/><rect x="${x}" y="${y+h-4}" width="${w}" height="4" fill="#000" opacity=".16"/><rect x="${x+w*.24}" y="${y+h*.4}" width="${w*.52}" height="${h*.2}" rx="1" fill="${d}" opacity=".8"/>`).join('')}</g>${fila(694,376,790,2)}${piano(694)}
  <text x="195" y="778" text-anchor="middle" font-family="Jost,Futura,sans-serif" font-size="19" fill="#63666b">Tocca per entrare</text></svg>`;
  $('cop').onclick=()=>{$('cop').classList.add('via');setTimeout(()=>$('cop').hidden=true,380)}}
-go('S');
+go('S');pallino();
 if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
