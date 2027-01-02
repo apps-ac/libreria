@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.6.4
+Versione 2.6.5
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -76,6 +76,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.6.5: «Vedi su Feltrinelli» solo nella scheda dei libri che non hai trovati da un autore (`x` o `c.w`)
 - 2.6.4: scheda dei libri che non hai (`schedaX`), da pagina autore e Consigli, con trama, editore, pagine e ISBN da Google Libri; la pagina autore non si ridisegna mentre la si tocca
 - 2.6.3: «Vedi su Feltrinelli» nella scheda e in «Mi interessano»: apre la ricerca sul sito (`urlFel`). L'app Feltrinelli non accetta i link dei libri
 - 2.6.2: pagina autore, una riga per lingua con titolo e copertina di quell'edizione; copertine mancanti cercate su Google Libri titolo per titolo; articoli iniziali ignorati nei confronti
