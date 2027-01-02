@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.6.1
+Versione 2.6.2
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -49,12 +49,12 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Pagina autore
 
-- Elenco da `openlibrary.org/search.json` con `lang=it` (un'opera per riga, titolo italiano se c'è), fino a 600 voci. Google Libri aggiunge copertine e titoli italiani
+- Elenco da `openlibrary.org/search.json` con `lang=it`, fino a 600 voci. Ogni lingua ha la sua riga: la stessa ricerca con `lang` diverso dà titolo e copertina di quell'edizione (serve `key` in `fields`). All'apertura le lingue dei miei libri, le altre quando si scelgono. Google Libri aggiunge copertine e titoli italiani
 - Fuori le antologie con più di 8 autori. Gli omonimi possono restare
-- Doppioni: titolo o originale uguale; libri tradotti cercati su Open Library (`operaDi`); il resto a mano con «È lo stesso libro»
-- `st.ug`: unioni a mano, opera -> `b:id` o `w:opera`. Entra nella copia di sicurezza
-- `la-mia-libreria-autori`: elenchi scaricati (ultimi 8 autori, validi 30 giorni) e opere dei libri miei. Si può perdere
-- «Mi interessa» usa `st.des`, lo stesso elenco di Consigli; `w` = opera, `y` = anno
+- Doppioni: stesso titolo nella stessa lingua, senza articolo iniziale; libri tradotti cercati su Open Library (`operaDi`); il resto a mano con «È lo stesso libro»
+- `st.ug`: unioni a mano, `opera|lingua` -> `b:id` o `w:opera|lingua`. Entra nella copia di sicurezza
+- `la-mia-libreria-autori`: elenchi scaricati (ultimi 6 autori, validi 30 giorni) e opere dei libri miei. Si può perdere
+- «Mi interessa» usa `st.des`, lo stesso elenco di Consigli; `w` = opera, `lg` = lingua, `y` = anno
 
 ## Mobili
 
@@ -76,6 +76,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.6.2: pagina autore, una riga per lingua con titolo e copertina di quell'edizione; copertine mancanti cercate su Google Libri titolo per titolo; articoli iniziali ignorati nei confronti
 - 2.6.1: pagina autore, di base solo opere nelle lingue dei miei libri; le altre con un tocco
 - 2.6.0: autore toccabile nel dettaglio e in Consigli, con pagina dei suoi libri che hai e che non hai: filtri, ordine, serie a volumi, «Mi interessa», «Ce l'ho già», «È lo stesso libro». Ordine in «Mi interessano»
 - 2.5.2: copertina del libro in piedi mostrata solo se caricata, con nuovi tentativi (`metCop`); barra in alto blu finché c'è il comodino (`tinta`)
