@@ -21,6 +21,8 @@ const inL=(b,L)=>!L||b.l==='?'||b.l===L||b.l==='Altra'&&!['Italiano','Inglese','
 const mia=c=>all().some(i=>{const b=B(i);return inL(b,c.lg||c.l)&&(au().r[rk(b)]===c.w||uguale(b,c)||stesso(b,c))});
 // serie e numero: «One Piece, Vol. 18 (…)», «One Piece 1: Romance Dawn», «One Piece nº 01»
 function volume(t){const s=String(t||''),m=s.match(/^(.+?)[\s,.:(\-–]+(?:volume|vol|tome|tomo|band|bd|n[º°o]?)[.º°]*\s*0*(\d{1,3})(?!\d|\s*[-–]\s*\d)/i)||s.match(/^(.+?)[\s,]+0*(\d{1,3})(?=\s*$|\s*[:.(])/);return m&&norm(m[1])?{s:m[1].trim(),k:norm(m[1]),n:+m[2]}:null}
+// ricerca sul sito Feltrinelli: titolo e primo autore, così escono tutte le edizioni con i prezzi
+const urlFel=b=>'https://www.lafeltrinelli.it/algolia-search?ts=as&qs=true&query='+encodeURIComponent((b.t+' '+(autori(b.a)[0]||'')).trim());
 const LAT=t=>/[a-z]/.test(norm(t));
 
 let na=null,pila=[],nt=0,nmax=40; // na: {n nome, x opere, inc titoli non abbinati, tot, cer in corso, err}; pila: da dove si arriva
