@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.5.2
+Versione 2.6.0
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -9,6 +9,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - `index.html`: pagine e stile
 - `app.js`: logica, `VERSIONE`
 - `altro.js`: generi, copertine, ritaglio dei dorsi, conferma della foto, consigli
+- `autore.js`: pagina di un autore, doppioni e serie
 - `google.html`, `google.js`: riquadro isolato per la ricerca su Google Libri
 - `diag.js`: registro per i blocchi su iPhone, da togliere quando la causa è trovata
 - `libri.js`: libri letti dalle foto, un lotto per foto
@@ -46,6 +47,15 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 - Goodreads non usato: niente chiavi nuove dal 2020, estrazione vietata dai termini
 - Consigli: `st.con` ultimi, `st.des` mi interessano, `st.no` scartati
 
+## Pagina autore
+
+- Elenco da `openlibrary.org/search.json` con `lang=it` (un'opera per riga, titolo italiano se c'è), fino a 600 voci. Google Libri aggiunge copertine e titoli italiani
+- Fuori le antologie con più di 8 autori. Gli omonimi possono restare
+- Doppioni: titolo o originale uguale; libri tradotti cercati su Open Library (`operaDi`); il resto a mano con «È lo stesso libro»
+- `st.ug`: unioni a mano, opera -> `b:id` o `w:opera`. Entra nella copia di sicurezza
+- `la-mia-libreria-autori`: elenchi scaricati (ultimi 8 autori, validi 30 giorni) e opere dei libri miei. Si può perdere
+- «Mi interessa» usa `st.des`, lo stesso elenco di Consigli; `w` = opera, `y` = anno
+
 ## Mobili
 
 - `m.rip` è una lista piatta: colonna 1 dall'alto in basso, poi colonna 2 e così via
@@ -66,6 +76,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.6.0: autore toccabile nel dettaglio e in Consigli, con pagina dei suoi libri che hai e che non hai: filtri, ordine, serie a volumi, «Mi interessa», «Ce l'ho già», «È lo stesso libro». Ordine in «Mi interessano»
 - 2.5.2: copertina del libro in piedi mostrata solo se caricata, con nuovi tentativi (`metCop`); barra in alto blu finché c'è il comodino (`tinta`)
 - 2.5.1: comodino con un solo libro in piedi, a caso tra quelli in lettura
 - 2.5.0: copertina nuova: comodino con i libri in lettura (copertina) e alcuni non letti distesi (dorso fotografato, altrimenti colore e titolo), diversi a ogni apertura; un tocco ovunque entra. Quella di prima resta in `copScaffali()`: per tornare indietro `COPERTINA='scaffali'` in `app.js`

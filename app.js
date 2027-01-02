@@ -1,5 +1,5 @@
 'use strict';
-const VERSIONE='2.5.2',KEY='la-mia-libreria-v1';
+const VERSIONE='2.6.0',KEY='la-mia-libreria-v1';
 const $=i=>document.getElementById(i),SC=document.querySelector('main'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M='Manga',Q='Da controllare',GRUPPI={'Narrativa':['Narrativa','Classici','Romanzo storico','Romance','Avventura','Umorismo','Racconti'],'Fantastico e tensione':['Fantasy','Fantascienza','Distopia','Horror','Gialli','Thriller'],'Fumetti':[M,'Fumetti','Graphic novel'],'Per età':['Bambini','Ragazzi','Young adult'],'Saggi':['Saggistica','Storia','Biografie','Filosofia','Psicologia','Scienza','Società e politica','Economia'],'Arte e tempo libero':['Viaggi','Sport','Arte','Musica','Cinema','Cucina','Poesia','Teatro'],'Letterature':'italiana giapponese coreana cinese americana inglese irlandese francese tedesca spagnola portoghese russa nordica est-europea latinoamericana canadese australiana indiana araba africana greca+e+latina'.split(' ').map(x=>'Letteratura '+x.replace(/\+/g,' '))},GEN=Object.values(GRUPPI).flat();
 // generi uniti delle versioni vecchie: restano finché non si sceglie quello nuovo
@@ -181,11 +181,11 @@ function scheda(b,w){$('dh').textContent=nuovo?'Nuovo libro':b.t;$('dt').value=b
  $('dp').textContent=nuovo?'Posizione consigliata già scelta: puoi cambiarla.':`Ora: ${posto(w)}, ${w.n+1}° da sinistra`;$('d').showModal();$('dh').scrollIntoView?.()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)dettagli(b.dataset.b)});
 let vd=null;const serie=i=>{const m=B(i).t.match(/^(.+?) \d+$/);return m?all().filter(j=>B(j).s===B(i).s&&B(j).t.match(/^(.+?) \d+$/)?.[1]===m[1]):[]};
-function dettagli(i){vd=i;const b=B(i);$('vt').textContent=b.t;$('va').textContent=b.a||'Autore da scrivere';$('vc').innerHTML=b.cop?vCop(b,i):'<span class="cv vz">Scegli copertina</span>';
+function dettagli(i){vd=i;const b=B(i);$('vt').textContent=b.t;$('va').innerHTML=b.a?autori(b.a).map(n=>tastoA(n)).join(''):'Autore da scrivere';$('vc').innerHTML=b.cop?vCop(b,i):'<span class="cv vz">Scegli copertina</span>';
  $('vl').innerHTML=[['Generi',gen(b).join(', ')],['Lingua',b.l==='?'?'Da controllare':b.l],...(b.ed?[['Editore',b.ed]]:[]),['ISBN',b.isbn||'Non inserito']].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');stato();if(!$('dv').open)$('dv').showModal();$('dv').scrollTop=0}
 function stato(){const b=B(vd),x=serie(vd).filter(i=>b.st==='L'||!haV(B(i)));document.querySelectorAll('[data-st]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.st==='N'?!iniz(b):b.st===e.dataset.st));$('vdl').hidden=iniz(b);const mostra=!!b.st&&b.st!=='I'&&x.length>1&&x.some(i=>B(i).st!==b.st);$('vs').hidden=!mostra;$('vs').textContent=`Segna «${STATI[b.st]||''}» tutta la serie (${x.length} volumi)`;voto()}
 function voto(){const b=B(vd),V=$('vv');V.innerHTML=stelle(b.v);V.setAttribute('aria-valuenow',b.v??0);V.setAttribute('aria-valuetext',haV(b)?nst(b.v):'Senza voto');$('vg').textContent=haV(b)?`${nst(b.v)}: ${GIUD[b.v*2].toLowerCase()}`:b.st==='L'?'Letto, senza voto':'Senza voto. Se voti, diventa letto.';$('vno').hidden=!haV(b)}
-function ridisegna(){const y=SC.scrollTop;view==='S'?draw():view==='E'&&elenco();SC.scrollTo(0,y)}
+function ridisegna(){const y=SC.scrollTop;view==='S'?draw():view==='E'?elenco():view==='N'&&disAut();SC.scrollTo(0,y)}
 function vota(v){const b=B(vd);if(v==null)delete b.v;else{b.v=v;b.st='L'}save();stato();ridisegna()}
 {const V=$('vv');let giu=false,val=null;const q=e=>{const r=V.getBoundingClientRect();val=Math.min(5,Math.max(.5,Math.ceil((e.clientX-r.left)/r.width*10)/2));V.innerHTML=stelle(val);$('vg').textContent=`${nst(val)}: ${GIUD[val*2].toLowerCase()}`};
  V.onpointerdown=e=>{giu=true;try{V.setPointerCapture(e.pointerId)}catch{}q(e)};V.onpointermove=e=>giu&&q(e);V.onpointerup=()=>{if(giu){giu=false;vota(val)}};V.onpointercancel=()=>{giu=false;voto()};
@@ -217,7 +217,7 @@ $('dd').onclick=()=>{const b=$('dd');if(!b.dataset.si){b.dataset.si='1';b.textCo
 const okEan=s=>/^97[89]\d{10}$/.test(s)&&[...s].reduce((n,c,i)=>n+c*(i%2?3:1),0)%10===0;
 function isbn13(s){s=s.replace(/[^\dXx]/g,'');if(s.length===10){if(!/^\d{9}[\dXx]$/.test(s)||[...s].reduce((n,c,i)=>n+(/x/i.test(c)?10:+c)*(10-i),0)%11)return null;const b='978'+s.slice(0,9);s=b+(10-[...b].reduce((n,c,i)=>n+c*(i%2?3:1),0)%10)%10}return okEan(s)?s:null}
 const lingua=s=>/^(97888|97912)/.test(s)?'Italiano':/^978[01]/.test(s)||/^9798/.test(s)?'Inglese':/^9784/.test(s)?'Giapponese':'Altra';
-async function get(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error('risposta '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function get(u,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error('risposta '+r.status);return await r.json()}finally{clearTimeout(t)}}
 // Google Libri: risponde solo come script, quindi gira in un riquadro isolato che non vede i dati dell'app
 function gscript(q,max=5,da=1){return new Promise((ok,no)=>{const f=document.createElement('iframe'),id='g'+Math.random().toString(36).slice(2);f.setAttribute('sandbox','allow-scripts');f.hidden=true;
  const fine=(e,v)=>{clearTimeout(t);removeEventListener('message',su);f.remove();e?no(e):ok(v)},t=setTimeout(()=>fine(Error('nessuna risposta')),12000);
@@ -592,9 +592,9 @@ $('ges2').onclick=async()=>{const f=new File([grezzo],'libreria-dati-rovinati.tx
 $('gez').onclick=()=>{const b=$('gez');if(!b.dataset.si){b.dataset.si=1;b.textContent='Tocca ancora: ricomincia dai libri iniziali';return}guasto='';save();emSalva();$('dgr').close();refresh()};
 controllaDati();document.addEventListener('visibilitychange',()=>document.hidden&&emSalva());
 
-function refresh(){({S:draw,E:elenco,C:casa,A:bannerQui,R(){ripFoto();if(!$('bsi'))rivedi();if(!bz)riprendiBz()},M(){menu();vediChiave()},G:()=>consigli()})[view]()}
-function go(v){if(typeof nascondiBz==='function')nascondiBz();if(v!=='A'&&v!=='R')pb=null;if(v!=='A'&&v!=='E')qui=null;if(v!=='A')stopCam();view=v;filtriL='';for(const k of'SECAMRG')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(v==='R'?'C':v)));refresh();SC.scrollTo(0,0)}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){qui=pb=null;go(b.dataset.v)}};
+function refresh(){({S:draw,E:elenco,C:casa,A:bannerQui,R(){ripFoto();if(!$('bsi'))rivedi();if(!bz)riprendiBz()},M(){menu();vediChiave()},G:()=>consigli(),N:()=>disAut()})[view]()}
+function go(v){if(typeof nascondiBz==='function')nascondiBz();if(v!=='A'&&v!=='R')pb=null;if(v!=='A'&&v!=='E')qui=null;if(v!=='A')stopCam();view=v;filtriL='';for(const k of'SECAMRGN')$('v'+k).hidden=k!==v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(v==='R'?'C':v)));refresh();SC.scrollTo(0,0)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){qui=pb=null;pila=[];go(b.dataset.v)}};
 // COPERTINA: 'comodino' (dalla 2.5.0) oppure 'scaffali' (quella di prima, tenuta per tornare indietro)
 const COPERTINA='comodino';
 function copScaffali(){const C=['#c8232d','#1f6c6c','#e3a52e','#26306b','#e9e4da','#2f9160','#dc6a2c','#8fc1e3','#7a1f33','#e48bb3','#17181a','#2680c2'];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
