@@ -1,4 +1,4 @@
-const CACHE='libreria-2.6.0';
+const CACHE='libreria-2.6.1';
 const FILE=['./','index.html','app.js','libri.js','autore.js','altro.js','diag.js','jost.woff2','manifest.webmanifest','icona-180.png','icona-512.png','lettore/zxing.js','lettore/zxing_reader.wasm'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILE.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('libreria-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

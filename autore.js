@@ -19,10 +19,10 @@ function volume(t){const s=String(t||''),m=s.match(/^(.+?)[\s,.:(\-–]+(?:volum
 const LAT=t=>/[a-z]/.test(norm(t));
 
 let na=null,pila=[],nt=0,nmax=40; // na: {n nome, x opere, inc titoli non abbinati, tot, cer in corso, err}; pila: da dove si arriva
-const fa={f:'',o:'r',l:'',le:''},aperte=new Set();
+const fa={f:'',o:'r',l:'*',le:''},aperte=new Set();
 function apriAutore(n,da){if($('dv').open)$('dv').close();if(view==='N'&&na&&norm(na.n)===norm(n)&&!da)return;
  if(view!=='N')pila=[];pila.push({v:view,y:SC.scrollTop,b:da||null,n:view==='N'?na.n:null});mostraA(n)}
-function mostraA(n){Object.assign(fa,{f:'',l:'',le:''});nmax=40;aperte.clear();const c=au().a[norm(n)];na={n,x:c?.x||[],inc:c?.inc||[],tot:c?.tot||0,q:c?.q||0};go('N');if(!c||Date.now()-c.q>30*GA)scarica()}
+function mostraA(n){Object.assign(fa,{f:'',l:'*',le:''});nmax=40;aperte.clear();const c=au().a[norm(n)];na={n,x:c?.x||[],inc:c?.inc||[],tot:c?.tot||0,q:c?.q||0};go('N');if(!c||Date.now()-c.q>30*GA)scarica()}
 function indietro(){const p=pila.pop();nt++;if(!p)return go('E');if(p.v==='N')mostraA(p.n);else go(p.v);if(p.v==='E'&&lm==='t')while(fatte<righeL.length&&SC.scrollHeight<p.y+SC.clientHeight)altreRighe();SC.scrollTo(0,p.y);if(p.b&&B(p.b))dettagli(p.b)}
 $('nin').onclick=indietro;$('nag').onclick=()=>scarica();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-au]');if(!b)return;const da=$('dv').open&&$('dv').contains(b)?vd:null;if(da&&view==='N'&&norm(na.n)===norm(b.dataset.au))return $('dv').close();apriAutore(b.dataset.au,da)});
@@ -81,18 +81,20 @@ function daOpera(w,n){const L=['Italiano','Inglese','Giapponese'],bg=COL[w.t.len
 const interessa=c=>(st.des||[]).some(o=>o.w&&c.w?o.w===c.w:uguale(o,c));
 function volInt(s,n){const w=s.w?.get(n);return{...daOpera(w||{t:s.s},na.n),t:s.s+' '+n}}
 
+// lingue dei miei libri: le opere solo in altre lingue sono quasi sempre traduzioni, di base nascoste
+const mieLin=()=>uniq(all().map(i=>B(i).l)).filter(l=>l&&l!=='?'&&l!=='Altra');
 /* ---------- disegno ---------- */
 let D=null;
 function disAut(){if(!na)return;const A=na;D=calcola(A);const{io,ser,w,man}=D;$('nno').textContent=A.n;
  const nM=ser.reduce((a,s)=>a+[...(s.ids?.values()||[])].flat().length,0),h=io.length+nM,manca=s=>[...(s.w?.keys()||[])].filter(n=>!s.ids?.has(n)),mv=ser.reduce((a,s)=>a+manca(s).length,0),
-  Dw=w.filter(x=>interessa(daOpera(x,A.n))),Ds=ser.reduce((a,s)=>a+manca(s).filter(n=>interessa(volInt(s,n))).length,0);
+  ML=mieLin(),okW=x=>!fa.l||(fa.l==='*'?x.l.some(l=>ML.includes(l))||interessa(daOpera(x,A.n)):x.l.includes(fa.l)),wv=w.filter(okW),Dw=w.filter(x=>interessa(daOpera(x,A.n))),Ds=ser.reduce((a,s)=>a+manca(s).filter(n=>interessa(volInt(s,n))).length,0);
  $('nst').innerHTML=(A.cer?`<p>${esc(A.cer)}</p>`:'')+(A.err?`<p>${esc(A.err)}</p>`:'')+(!A.cer&&A.x.length?`<p>Elenco di Open Library${A.q?' del '+new Date(A.q).toLocaleDateString('it-IT'):''}: può non essere completo.${A.tot>MAXA?` Letti i primi ${MAXA} su ${A.tot}.`:''}${A.monco?' Una parte non è arrivata: tocca «Aggiorna elenco».':''}</p>`:!A.cer&&!A.err&&A.q?'<p>Nessun altro libro trovato con questo nome.</p>':'');
- $('nfi').innerHTML=[['','Tutti',h+w.length+mv],['h','Ce l’ho',h],['m','Non ce l’ho',w.length+mv],['d','Mi interessa',Dw.length+Ds]].map(([k,t,n])=>`<button data-nf="${k}" aria-pressed="${fa.f===k}">${t}<br>${n}</button>`).join('');
- const lin=uniq([...io.map(o=>o.b.l),...w.flatMap(x=>x.l)]).filter(x=>x&&x!=='?').sort(nat);if(fa.l&&!lin.includes(fa.l))fa.l='';$('nli').innerHTML='<option value="">Qualsiasi</option>'+lin.map(x=>`<option>${esc(x)}</option>`).join('');$('nli').value=fa.l;$('nor').value=fa.o;$('nle').value=fa.le;
- const okL=b=>!fa.le||(fa.le==='N'?!iniz(b):b.st===fa.le),okG=l=>!fa.l||l.includes(fa.l);
+ $('nfi').innerHTML=[['','Tutti',h+wv.length+mv],['h','Ce l’ho',h],['m','Non ce l’ho',wv.length+mv],['d','Mi interessa',Dw.length+Ds]].map(([k,t,n])=>`<button data-nf="${k}" aria-pressed="${fa.f===k}">${t}<br>${n}</button>`).join('');
+ const lin=uniq([...io.map(o=>o.b.l),...w.flatMap(x=>x.l)]).filter(x=>x&&x!=='?').sort(nat);if(fa.l&&fa.l!=='*'&&!lin.includes(fa.l))fa.l='*';$('nli').innerHTML='<option value="*">Quelle dei miei libri</option><option value="">Tutte</option>'+lin.map(x=>`<option>${esc(x)}</option>`).join('');$('nli').value=fa.l;$('nor').value=fa.o;$('nle').value=fa.le;
+ const okL=b=>!fa.le||(fa.le==='N'?!iniz(b):b.st===fa.le),okG=l=>!fa.l||fa.l==='*'||l.includes(fa.l);
  const ord=(t,y,v)=>(a,b)=>fa.o==='t'?nat(t(a),t(b)):fa.o==='s'?v(b)-v(a)||nat(t(a),t(b)):(fa.o==='r'?(y(b)||0)-(y(a)||0):(y(a)||9999)-(y(b)||9999))||nat(t(a),t(b));
  const mie=fa.f===''||fa.f==='h'?io.filter(o=>okL(o.b)&&okG([o.b.l])).sort(ord(o=>o.b.t,o=>o.y,o=>haV(o.b)?o.b.v:-1)):[];
- const non=fa.le||fa.f==='h'?[]:(fa.f==='d'?Dw:w).filter(x=>okG(x.l)).sort(ord(x=>x.t,x=>x.y,()=>0));
+ const non=fa.le||fa.f==='h'?[]:(fa.f==='d'?Dw:w).filter(okW).sort(ord(x=>x.t,x=>x.y,()=>0));
  // con il filtro di lingua le serie si vedono per i volumi miei in quella lingua
  const sr=ser.map(s=>({s,m:[...(s.ids||[])].filter(([,x])=>x.some(i=>okL(B(i))&&okG([B(i).l]))).map(([n])=>n),no:fa.le||fa.f==='h'?[]:manca(s).filter(n=>okG(s.w.get(n).l)&&(fa.f!=='d'||interessa(volInt(s,n))))})).map(o=>({...o,m:fa.f==='m'||fa.f==='d'?[]:o.m})).filter(o=>o.m.length||o.no.length).sort((a,b)=>b.m.length-a.m.length||b.no.length-a.no.length);
  const riga=({i,b,y})=>`<div class="ir" style="display:flex;border-bottom:1px solid var(--line)"><button class="it" data-b="${esc(i)}">${mini(i)}<span><b>${esc(b.t)}</b><span class="small">${esc([y,STATI[b.st]||'Non letto',haV(b)&&nst(b.v)].filter(Boolean).join(', '))}</span></span></button></div>`;
@@ -100,7 +102,7 @@ function disAut(){if(!na)return;const A=na;D=calcola(A);const{io,ser,w,man}=D;$(
  const carta=x=>{const c=daOpera(x,A.n),l=x.l.filter(y=>y!=='Altra'),L=[...l.slice(0,3),...(x.l.length>Math.min(3,l.length)?['altre']:[])];return`<div class="cns">${vCop(c,'')}<div><h3>${esc(x.t)}</h3><p class="small">${esc([x.y||'Anno non indicato',L.join(', ')].filter(Boolean).join('. '))}${x.o&&TK(x.o)!==TK(x.t)?`<br>Originale: ${esc(x.o)}`:''}</p><div class="tre"><button data-nw="si" data-k="${esc(x.k)}" aria-pressed="${interessa(c)}">Mi interessa</button><button data-nw="ho" data-k="${esc(x.k)}">Ce l’ho già</button><button data-nw="un" data-k="${esc(x.k)}">È lo stesso libro</button></div></div></div>`};
  const tit=(t,n)=>`<h2 style="border-bottom:2px solid var(--ink);padding-bottom:4px;display:flex;justify-content:space-between;margin-bottom:0"><span>${t}</span><span>${n}</span></h2>`;
  const inc=fa.f===''||fa.f==='m'?fa.le?[]:A.inc.filter(x=>!w.some(y=>TK(y.t)===TK(x.t))&&!miei(A.n).some(i=>TK(B(i).t)===TK(x.t))):[];
- $('nel').innerHTML=(sr.length?tit('Serie',sr.length)+sr.map(serie1).join(''):'')+(mie.length?tit(sr.length?'Altri che hai':'Ce li hai',mie.length)+mie.map(riga).join(''):'')+(non.length?tit(fa.f==='d'?'Ti interessano':'Non li hai',non.length)+non.slice(0,nmax).map(carta).join('')+(non.length>nmax?`<button id="npi" style="width:100%;margin-top:12px">Mostra altri ${Math.min(40,non.length-nmax)}</button>`:''):'')+(sr.length+mie.length+non.length?'':`<p style="margin-top:18px">${A.cer?'':fa.f==='d'?'Ancora nessuno. Tocca «Mi interessa» su un libro.':'Nessun libro con questi filtri.'}</p>`)+
+ $('nel').innerHTML=(sr.length?tit('Serie',sr.length)+sr.map(serie1).join(''):'')+(mie.length?tit(sr.length?'Altri che hai':'Ce li hai',mie.length)+mie.map(riga).join(''):'')+(non.length?tit(fa.f==='d'?'Ti interessano':'Non li hai',non.length)+non.slice(0,nmax).map(carta).join('')+(non.length>nmax?`<button id="npi" style="width:100%;margin-top:12px">Mostra altri ${Math.min(40,non.length-nmax)}</button>`:''):'')+(fa.l==='*'&&non.length+mie.length+sr.length&&fa.f!=='h'&&fa.f!=='d'&&!fa.le&&w.length>wv.length?`<button id="nal" style="width:100%;margin-top:12px">${w.length-wv.length===1?'1 nascosto':w.length-wv.length+' nascosti'}: lingua diversa o non indicata. Mostra</button>`:'')+(sr.length+mie.length+non.length?'':`<p style="margin-top:18px">${A.cer?'':fa.f==='d'?'Ancora nessuno. Tocca «Mi interessa» su un libro.':'Nessun libro con questi filtri.'}</p>`)+
   (inc.length?`<details style="margin-top:18px"><summary>Forse doppioni (${inc.length})</summary><p class="small">Titoli italiani trovati solo su Google Libri: non so a quale libro corrispondono.</p><ul>${inc.map(x=>`<li>${esc(x.t)}${x.y?', '+x.y:''}</li>`).join('')}</ul></details>`:'')+
   (man.length?`<details style="margin-top:10px"><summary>Uniti da te (${man.length})</summary>${man.map(({w,o})=>`<div class="ri"><span><b>${esc(w.t)}</b><span class="small">Uguale a: ${esc(o.t)}</span></span><button data-nw="se" data-k="${esc(w.k)}">Separa</button></div>`).join('')}</details>`:'')}
 const disFermo=()=>{const y=SC.scrollTop,ap=[...$('nel').querySelectorAll('details')].map(d=>d.open);disAut();$('nel').querySelectorAll('details').forEach((d,i)=>d.open=!!ap[i]);SC.scrollTo(0,y)};
@@ -108,6 +110,7 @@ $('nfi').onclick=e=>{const b=e.target.closest('[data-nf]');if(!b)return;fa.f=b.d
 for(const[i,k]of[['nor','o'],['nli','l'],['nle','le']])$(i).onchange=()=>{fa[k]=$(i).value;nmax=40;disFermo()};
 function scambiaInt(c){st.des??=[];const i=st.des.findIndex(o=>o.w&&c.w?o.w===c.w:uguale(o,c));i<0?st.des.unshift(c):st.des.splice(i,1);save();disFermo();if(i<0)toast('Aggiunto a «Mi interessano», in Consigli')}
 $('nel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id==='npi'){nmax+=40;return disFermo()}
+ if(b.id==='nal'){fa.l='';nmax=40;return disFermo()}
  if(d.nsr!=null){aperte.has(d.nsr)?aperte.delete(d.nsr):aperte.add(d.nsr);return disFermo()}
  if(d.nvi){const j=d.nvi.lastIndexOf('|'),s=D.ser.find(s=>s.k===d.nvi.slice(0,j));return s&&scambiaInt(volInt(s,+d.nvi.slice(j+1)))}
  if(!d.nw)return;if(d.nw==='se'){delete st.ug[d.k];save();return disFermo()}

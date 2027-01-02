@@ -1,6 +1,6 @@
 # La mia libreria
 
-Versione 2.6.0
+Versione 2.6.1
 
 App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con ISBN. Funziona offline.
 
@@ -76,6 +76,7 @@ App personale: catalogo dei libri, "dov'è?", riordino consigliato, aggiunta con
 
 ## Versioni
 
+- 2.6.1: pagina autore, di base solo opere nelle lingue dei miei libri; le altre con un tocco
 - 2.6.0: autore toccabile nel dettaglio e in Consigli, con pagina dei suoi libri che hai e che non hai: filtri, ordine, serie a volumi, «Mi interessa», «Ce l'ho già», «È lo stesso libro». Ordine in «Mi interessano»
 - 2.5.2: copertina del libro in piedi mostrata solo se caricata, con nuovi tentativi (`metCop`); barra in alto blu finché c'è il comodino (`tinta`)
 - 2.5.1: comodino con un solo libro in piedi, a caso tra quelli in lettura
